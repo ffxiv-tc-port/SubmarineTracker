@@ -95,14 +95,8 @@
   <data name="MenuTooltipIssues" xml:space="preserve">
         <value>Öffnet die Problemseite in Ihrem Browser.</value>
     </data>
-  <data name="MenuEntryKoFi" xml:space="preserve">
-        <value>Ko-Fi Spenden</value>
-    </data>
   <data name="MenuEntryWebsite" xml:space="preserve">
         <value>Website</value>
-    </data>
-  <data name="MenuTooltipKoFi" xml:space="preserve">
-        <value>Öffnet die Ko-Fi Spendenseite in Ihrem Browser.</value>
     </data>
   <data name="MenuTooltipWebsite" xml:space="preserve">
         <value>Open the loot website in your browser.</value>
@@ -496,9 +490,6 @@ Leer wenn:
     </data>
   <data name="MenuIssues" xml:space="preserve">
         <value>Probleme</value>
-    </data>
-  <data name="MenuKoFi" xml:space="preserve">
-        <value>Ko-Fi Spenden</value>
     </data>
   <data name="ConfigTabGeneral" xml:space="preserve">
         <value>Allgemein</value>

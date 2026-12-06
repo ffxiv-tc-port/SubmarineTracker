@@ -2955,15 +2955,6 @@ namespace SubmarineTracker.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Ko-Fi Tip.
-        /// </summary>
-        internal static string MenuEntryKoFi {
-            get {
-                return ResourceManager.GetString("MenuEntryKoFi", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Localization.
         /// </summary>
         internal static string MenuEntryLocalization {
@@ -2996,15 +2987,6 @@ namespace SubmarineTracker.Resources {
         internal static string MenuIssues {
             get {
                 return ResourceManager.GetString("MenuIssues", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Ko-Fi Tip.
-        /// </summary>
-        internal static string MenuKoFi {
-            get {
-                return ResourceManager.GetString("MenuKoFi", resourceCulture);
             }
         }
         
@@ -3059,15 +3041,6 @@ namespace SubmarineTracker.Resources {
         internal static string MenuTooltipIssues {
             get {
                 return ResourceManager.GetString("MenuTooltipIssues", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Open the kofi page in your browser..
-        /// </summary>
-        internal static string MenuTooltipKoFi {
-            get {
-                return ResourceManager.GetString("MenuTooltipKoFi", resourceCulture);
             }
         }
         

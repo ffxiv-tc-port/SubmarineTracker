@@ -96,14 +96,8 @@
     <data name="MenuTooltipIssues" xml:space="preserve">
         <value>Open the issue page in your browser.</value>
     </data>
-    <data name="MenuEntryKoFi" xml:space="preserve">
-        <value>Ko-Fi Tip</value>
-    </data>
     <data name="MenuEntryWebsite" xml:space="preserve">
         <value>Website</value>
-    </data>
-    <data name="MenuTooltipKoFi" xml:space="preserve">
-        <value>Open the kofi page in your browser.</value>
     </data>
     <data name="MenuTooltipWebsite" xml:space="preserve">
         <value>Open the loot website in your browser.</value>
@@ -500,9 +494,6 @@ Empty if:
     </data>
     <data name="MenuIssues" xml:space="preserve">
         <value>Issues</value>
-    </data>
-    <data name="MenuKoFi" xml:space="preserve">
-        <value>Ko-Fi Tip</value>
     </data>
     <data name="ConfigTabGeneral" xml:space="preserve">
         <value>General</value>

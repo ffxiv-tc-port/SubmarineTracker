@@ -95,14 +95,8 @@
     <data name="MenuTooltipIssues" xml:space="preserve">
         <value>在瀏覽器中開啟議題頁面。</value>
     </data>
-    <data name="MenuEntryKoFi" xml:space="preserve">
-        <value>Ko-Fi 贊助</value>
-    </data>
     <data name="MenuEntryWebsite" xml:space="preserve">
         <value>網站</value>
-    </data>
-    <data name="MenuTooltipKoFi" xml:space="preserve">
-        <value>在瀏覽器中開啟 kofi 頁面。</value>
     </data>
     <data name="MenuTooltipWebsite" xml:space="preserve">
         <value>在瀏覽器中開啟戰利品網站。</value>
@@ -498,9 +492,6 @@
     </data>
     <data name="MenuIssues" xml:space="preserve">
         <value>議題</value>
-    </data>
-    <data name="MenuKoFi" xml:space="preserve">
-        <value>Ko-Fi 贊助</value>
     </data>
     <data name="ConfigTabGeneral" xml:space="preserve">
         <value>通用</value>

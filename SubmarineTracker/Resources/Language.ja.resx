@@ -95,14 +95,8 @@
   <data name="MenuTooltipIssues" xml:space="preserve">
         <value>ブラウザで Issues ページを開く</value>
     </data>
-  <data name="MenuEntryKoFi" xml:space="preserve">
-        <value>Ko-Fi Tip</value>
-    </data>
   <data name="MenuEntryWebsite" xml:space="preserve">
         <value>Website</value>
-    </data>
-  <data name="MenuTooltipKoFi" xml:space="preserve">
-        <value>ブラウザで Ko-Fi ページを開く</value>
     </data>
   <data name="MenuTooltipWebsite" xml:space="preserve">
         <value>Open the loot website in your browser.</value>
@@ -498,9 +492,6 @@
     </data>
   <data name="MenuIssues" xml:space="preserve">
         <value>課題</value>
-    </data>
-  <data name="MenuKoFi" xml:space="preserve">
-        <value>Ko-Fi Tip</value>
     </data>
   <data name="ConfigTabGeneral" xml:space="preserve">
         <value>全般</value>

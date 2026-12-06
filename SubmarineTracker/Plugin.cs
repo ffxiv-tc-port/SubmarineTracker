@@ -66,7 +66,6 @@ public class Plugin : IDalamudPlugin
     private const string GithubIssue = "https://github.com/Infiziert90/SubmarineTracker/issues";
     private const string DiscordThread = "https://discord.com/channels/581875019861328007/1094255662860599428";
     private const string Crowdin = "https://crowdin.com/project/submarine-tracker";
-    private const string KoFiLink = "https://ko-fi.com/infiii";
     private const string WebsiteLink = "https://xivstats.com/submarine";
 
     private readonly PluginCommandManager<Plugin> CommandManager;
@@ -460,7 +459,6 @@ public class Plugin : IDalamudPlugin
 
     public static void IssuePage() => Util.OpenLink(GithubIssue);
     public static void DiscordSupport() => Util.OpenLink(DiscordThread);
-    public static void Kofi() => Util.OpenLink(KoFiLink);
     public static void Website() => Util.OpenLink(WebsiteLink);
     public static void LocHelp() => Util.OpenLink(Crowdin);
 
