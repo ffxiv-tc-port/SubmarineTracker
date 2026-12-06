@@ -19,6 +19,8 @@ public class RouteOverlay : Window, IDisposable
 
     private Voyage.BestRoute BestRoute = Voyage.BestRoute.Empty;
     private bool ComputingPath;
+    private bool ComputeFailed;
+    private bool ComputeFailureLogged;
     private DateTime ComputeStart = DateTime.Now;
 
     public bool Calculate;
@@ -124,17 +126,36 @@ public class RouteOverlay : Window, IDisposable
 
             ComputeStart = DateTime.Now;
             ComputingPath = true;
+            ComputeFailed = false;
 
+            // 工作只拿主執行緒抄好的陣列：NextOverlay 同一幀可能在改 MustInclude。
+            var mustInclude = MustInclude.Select(s => s.RowId).ToArray();
+            var unlocked = fcSub.UnlockedSectors.Where(pair => pair.Value).Select(pair => pair.Key).ToArray();
+            var build = Plugin.BuilderWindow.CurrentBuild;
             Task.Run(() =>
             {
-                var mustInclude = MustInclude.Select(s => s.RowId).ToArray();
-                var unlocked = fcSub.UnlockedSectors.Where(pair => pair.Value).Select(pair => pair.Key).ToArray();
-                var path = Voyage.FindBestRoute(Plugin.BuilderWindow.CurrentBuild, unlocked, mustInclude, [], false, false);
-                if (path.Path.Length == 0)
-                    Plugin.BuilderWindow.CurrentBuild.NotOptimized();
+                try
+                {
+                    var path = Voyage.FindBestRoute(build, unlocked, mustInclude, [], false, false);
+                    if (path.Path.Length == 0)
+                        Plugin.BuilderWindow.CurrentBuild.NotOptimized();
 
-                BestRoute = path;
-                ComputingPath = false;
+                    BestRoute = path;
+                }
+                catch (Exception ex)
+                {
+                    // FindBestRoute 走 PLINQ，例外會包成 AggregateException，所以接 Exception。
+                    ComputeFailed = true;
+                    if (!ComputeFailureLogged)
+                    {
+                        ComputeFailureLogged = true;
+                        Plugin.Log.Error(ex, "RouteOverlay: best route calculation failed");
+                    }
+                }
+                finally
+                {
+                    ComputingPath = false;
+                }
             });
         }
 
@@ -148,6 +169,10 @@ public class RouteOverlay : Window, IDisposable
                 if (ComputingPath)
                 {
                     ImGui.TextUnformatted($"{Language.TermsLoading} {new string('.', (int)((DateTime.Now - ComputeStart).TotalMilliseconds / 500) % 5)}");
+                }
+                else if (ComputeFailed)
+                {
+                    Helper.WrappedError(Language.BuilderLevelingErrorCalculationFailed);
                 }
                 else if (BestRoute.Path.Length == 0)
                 {

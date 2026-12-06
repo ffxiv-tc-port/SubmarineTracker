@@ -1,5 +1,6 @@
 ﻿using Dalamud.Interface;
 using Dalamud.Interface.Components;
+using Lumina.Excel.Sheets;
 using SubmarineTracker.Data;
 using SubmarineTracker.Resources;
 using static SubmarineTracker.Utils;
@@ -18,8 +19,27 @@ public partial class BuilderWindow
 
     private bool IgnoreBreakpoints;
 
+    // 1 萬筆組合第一次打開分頁才建。
+    private bool ShipInitialized;
+
+    // 過濾與排序的結果快取：輸入沒變就每幀重用，不重算 1 萬筆。
+    private Tuple<Build.SubmarineBuild, TimeSpan>[] ShipFiltered = [];
+    private Tuple<Build.SubmarineBuild, TimeSpan>[] ShipSorted = [];
+    private List<Build.SubmarineBuild>? ShipFilterBuilds;
+    private int ShipFilterRank;
+    private uint ShipFilterDistance;
+    private bool ShipFilterHasRoute;
+    private bool ShipFilterIgnoreBreakpoints;
+    private TargetValues ShipFilterTarget;
+    private uint[] ShipFilterSectors = [];
+    private SubmarineExploration[]? ShipFilterOptimizedRoute;
+    private bool ShipSortValid;
+    private short ShipSortColumn;
+    private ImGuiSortDirection ShipSortDirection;
+
     public void InitializeShip()
     {
+        ShipInitialized = true;
         AllBuilds.Clear();
 
         Rank = Build.SubRank.From(Sheets.LastRank);
@@ -120,7 +140,55 @@ public partial class BuilderWindow
         return builds;
     }
 
-    public IEnumerable<Tuple<Build.SubmarineBuild, TimeSpan>> SortBuilds(ImGuiTableColumnSortSpecsPtr sortSpecsPtr)
+    private Tuple<Build.SubmarineBuild, TimeSpan>[] GetFilteredBuilds()
+    {
+        var hasRoute = CurrentBuild.Sectors.Count > 0;
+        var distance = hasRoute ? CurrentBuild.OptimizedDistance : 0;
+        if (ShipFilterBuilds == AllBuilds && ShipFilterRank == SelectedRank && ShipFilterDistance == distance &&
+            ShipFilterHasRoute == hasRoute && ShipFilterIgnoreBreakpoints == IgnoreBreakpoints &&
+            ShipFilterTarget.Equals(Target) && ReferenceEquals(ShipFilterOptimizedRoute, CurrentBuild.OptimizedRoute) &&
+            SameSectors(ShipFilterSectors, CurrentBuild.Sectors))
+            return ShipFiltered;
+
+        ShipFilterBuilds = AllBuilds;
+        ShipFilterRank = SelectedRank;
+        ShipFilterDistance = distance;
+        ShipFilterHasRoute = hasRoute;
+        ShipFilterIgnoreBreakpoints = IgnoreBreakpoints;
+        ShipFilterTarget = Target;
+        ShipFilterOptimizedRoute = CurrentBuild.OptimizedRoute;
+        ShipFilterSectors = CurrentBuild.Sectors.ToArray();
+
+        ShipFiltered = FilterBuilds().ToArray();
+        ShipSortValid = false;
+        return ShipFiltered;
+    }
+
+    private static bool SameSectors(uint[] cached, List<uint> current)
+    {
+        if (cached.Length != current.Count)
+            return false;
+
+        for (var i = 0; i < cached.Length; i++)
+            if (cached[i] != current[i])
+                return false;
+
+        return true;
+    }
+
+    private Tuple<Build.SubmarineBuild, TimeSpan>[] GetSortedBuilds(Tuple<Build.SubmarineBuild, TimeSpan>[] filtered, ImGuiTableColumnSortSpecsPtr sortSpecsPtr)
+    {
+        if (ShipSortValid && ShipSortColumn == sortSpecsPtr.ColumnIndex && ShipSortDirection == sortSpecsPtr.SortDirection)
+            return ShipSorted;
+
+        ShipSortValid = true;
+        ShipSortColumn = sortSpecsPtr.ColumnIndex;
+        ShipSortDirection = sortSpecsPtr.SortDirection;
+        ShipSorted = SortBuilds(filtered, sortSpecsPtr).ToArray();
+        return ShipSorted;
+    }
+
+    public IEnumerable<Tuple<Build.SubmarineBuild, TimeSpan>> SortBuilds(IEnumerable<Tuple<Build.SubmarineBuild, TimeSpan>> filtered, ImGuiTableColumnSortSpecsPtr sortSpecsPtr)
     {
         Func<Tuple<Build.SubmarineBuild, TimeSpan>, int> sortFunc = sortSpecsPtr.ColumnIndex switch
         {
@@ -140,9 +208,9 @@ public partial class BuilderWindow
 
         return sortSpecsPtr.SortDirection switch
         {
-            ImGuiSortDirection.Ascending => FilterBuilds().OrderBy(sortFunc),
-            ImGuiSortDirection.Descending => FilterBuilds().OrderByDescending(sortFunc),
-            _ => FilterBuilds()
+            ImGuiSortDirection.Ascending => filtered.OrderBy(sortFunc),
+            ImGuiSortDirection.Descending => filtered.OrderByDescending(sortFunc),
+            _ => filtered
         };
     }
 
@@ -151,6 +219,9 @@ public partial class BuilderWindow
         using var tabItem = ImRaii.TabItem($"{Language.BuilderTabShip}##Ship");
         if (!tabItem.Success)
             return false;
+
+        if (!ShipInitialized)
+            InitializeShip();
 
         if (!FuturePrediction && SelectedRank > Sheets.LastRank)
             SelectedRank = (int)Sheets.LastRank;
@@ -282,7 +353,8 @@ public partial class BuilderWindow
             ImGuiHelpers.ScaledDummy(10.0f);
         }
 
-        if (!FilterBuilds().Any())
+        var filteredBuilds = GetFilteredBuilds();
+        if (filteredBuilds.Length == 0)
         {
             ImGuiHelpers.ScaledDummy(20.0f);
 
@@ -313,7 +385,7 @@ public partial class BuilderWindow
         ImGui.TableSetupColumn("##Import", ImGuiTableColumnFlags.NoSort);
 
         ImGui.TableHeadersRow();
-        var tableContent = SortBuilds(ImGui.TableGetSortSpecs().Specs).ToArray();
+        var tableContent = GetSortedBuilds(filteredBuilds, ImGui.TableGetSortSpecs().Specs);
 
         using var clipper = new ListClipper(tableContent.Length, itemHeight: ImGui.GetTextLineHeight() * 1.1f);
         foreach (var i in clipper.Rows)
@@ -374,7 +446,8 @@ public partial class BuilderWindow
         return true;
     }
 
-    private struct TargetValues
+    // record struct：快取比對用逐欄位 Equals，不走 ValueType 的反射比較。
+    private record struct TargetValues
     {
         public int MinSurveillance;
         public int MinRetrieval;

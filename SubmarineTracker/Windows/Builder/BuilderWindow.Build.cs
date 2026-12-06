@@ -28,18 +28,18 @@ public partial class BuilderWindow
         {
             var customTerm = Language.TermsCustom;
 
-            Plugin.EnsureFCOrderSafety();
-            var existingSubs = Plugin.GetFCOrderWithoutHidden().SelectMany(id =>
-            {
-                var (fc, subs) = Plugin.DatabaseCache.GetFcAndSubs(id);
-                return subs.Select(s => Plugin.NameConverter.GetSubIdentifier(s, fc));
-            }).ToArray();
+            // 下拉選單與選中後取值共用這一份清單；GetFCId 回 0 或查不到目前公會＝不篩。
+            var fcs = Plugin.DatabaseCache.GetFreeCompanies();
+            var listed = Plugin.GetFCOrderWithoutHidden()
+                               .Where(fcs.ContainsKey)
+                               .SelectMany(id => Plugin.DatabaseCache.GetSubmarines(id).Select(s => (Sub: s, Fc: fcs[id])))
+                               .ToArray();
 
             var fcId = Plugin.GetFCId;
-            if (Plugin.Configuration.ShowOnlyCurrentFC && Plugin.DatabaseCache.GetFreeCompanies().TryGetValue(Plugin.PlayerState.ContentId, out var fcSub))
-                existingSubs = Plugin.DatabaseCache.GetSubmarines(fcId).Select(s => Plugin.NameConverter.GetSubIdentifier(s, fcSub)).ToArray();
+            if (Plugin.Configuration.ShowOnlyCurrentFC && fcs.TryGetValue(fcId, out var fcSub))
+                listed = Plugin.DatabaseCache.GetSubmarines(fcId).Select(s => (Sub: s, Fc: fcSub)).ToArray();
 
-            existingSubs = existingSubs.Prepend(customTerm).ToArray();
+            var existingSubs = listed.Select(t => Plugin.NameConverter.GetSubIdentifier(t.Sub, t.Fc)).Prepend(customTerm).ToArray();
             // OriginalSub 是含「自定義」在內的選單位置，有效範圍 0～Length-1；清單變短後超出範圍就退回「自定義」。
             if (existingSubs.Length <= CurrentBuild.OriginalSub)
                 CurrentBuild.OriginalSub = 0;
@@ -51,7 +51,7 @@ public partial class BuilderWindow
             // Calculate first so rank can be changed afterwards
             if (CurrentBuild.OriginalSub != 0)
             {
-                CurrentSubmarine = Plugin.GetFCOrderWithoutHidden().SelectMany(id => Plugin.DatabaseCache.GetSubmarines(id)).ToArray()[CurrentBuild.OriginalSub - 1]; // Prepend custom is not a valid sub
+                CurrentSubmarine = listed[CurrentBuild.OriginalSub - 1].Sub; // Prepend custom is not a valid sub
                 CurrentBuild.UpdateBuild(CurrentSubmarine);
             }
 

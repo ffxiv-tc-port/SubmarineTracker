@@ -15,6 +15,8 @@ public partial class BuilderWindow
 
     private Voyage.BestRoute BestRoute = Voyage.BestRoute.Empty;
     private bool ComputingPath;
+    private bool ExpComputeFailed;
+    private bool ExpComputeFailureLogged;
     private Build.RouteBuild LastComputedBuild;
     private DateTime ComputeStart = DateTime.Now;
 
@@ -91,19 +93,41 @@ public partial class BuilderWindow
                     BestRoute = Voyage.BestRoute.Empty;
                     ComputeStart = DateTime.Now;
                     ComputingPath = true;
+                    ExpComputeFailed = false;
+
+                    LastComputedBuild = new Build.RouteBuild(CurrentBuild);
+                    Calculate = false;
+
+                    // 工作只拿主執行緒抄好的值：繪製路徑同時可能在增刪 MustInclude。
+                    var build = CurrentBuild;
+                    var mustInclude = MustInclude.Select(s => s.RowId).ToArray();
+                    var unlocked = fcSub.UnlockedSectors.Where(pair => pair.Value).Select(pair => pair.Key).ToArray();
+                    var ignoreUnlocks = IgnoreUnlocks;
+                    var avgBonus = AvgBonus;
                     Task.Run(() =>
                     {
-                        LastComputedBuild = new Build.RouteBuild(CurrentBuild);
-                        Calculate = false;
+                        try
+                        {
+                            var path = Voyage.FindBestRoute(build, unlocked, mustInclude, [], ignoreUnlocks, avgBonus);
+                            if (path.Path.Length == 0)
+                                CurrentBuild.NotOptimized();
 
-                        var mustInclude = MustInclude.Select(s => s.RowId).ToArray();
-                        var unlocked = fcSub.UnlockedSectors.Where(pair => pair.Value).Select(pair => pair.Key).ToArray();
-                        var path = Voyage.FindBestRoute(CurrentBuild, unlocked, mustInclude, [], IgnoreUnlocks, AvgBonus);
-                        if (path.Path.Length == 0)
-                            CurrentBuild.NotOptimized();
-
-                        ComputingPath = false;
-                        BestRoute = path;
+                            BestRoute = path;
+                        }
+                        catch (Exception ex)
+                        {
+                            // FindBestRoute 走 PLINQ，例外會包成 AggregateException，所以接 Exception。
+                            ExpComputeFailed = true;
+                            if (!ExpComputeFailureLogged)
+                            {
+                                ExpComputeFailureLogged = true;
+                                Plugin.Log.Error(ex, "Builder: best EXP route calculation failed");
+                            }
+                        }
+                        finally
+                        {
+                            ComputingPath = false;
+                        }
                     });
                 }
 
@@ -114,6 +138,8 @@ public partial class BuilderWindow
                     {
                         if (ComputingPath)
                             ImGui.TextUnformatted($"{Language.TermsLoading} {new string('.', (int)((DateTime.Now - ComputeStart).TotalMilliseconds / 500) % 5)}");
+                        else if (ExpComputeFailed)
+                            Helper.WrappedError(Language.BuilderLevelingErrorCalculationFailed);
 
                         if (BestRoute.Path.Length != 0)
                         {
@@ -124,7 +150,7 @@ public partial class BuilderWindow
 
                             CurrentBuild.UpdateOptimized(BestRoute);
                         }
-                        else
+                        else if (!ExpComputeFailed || ComputingPath)
                         {
                             ImGui.TextUnformatted(Plugin.Configuration.CalculateOnInteraction && !Calculate ? Language.BestEXPCalculationManualCalculation : Language.BestEXPCalculationNothingFound);
                         }

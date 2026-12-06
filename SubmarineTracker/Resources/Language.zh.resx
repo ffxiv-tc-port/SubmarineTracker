@@ -1613,4 +1613,13 @@
   <data name="BuilderLevelingErrorCalculationFailed" xml:space="preserve">
         <value>計算失敗。詳細資訊請查看 /xllog。</value>
   </data>
+  <data name="BuilderLevelingErrorNoBuilds" xml:space="preserve">
+        <value>目前等級沒有可用的部件組合或航線，請檢查「只用可用部件」、允許的航路點與解鎖狀態。</value>
+  </data>
+  <data name="ConfigTabOfflineModeNeedsUpload" xml:space="preserve">
+        <value>需要上傳許可權，目前改由本機送出返回通知。</value>
+  </data>
+  <data name="StorageInventoryToolsNotResponding" xml:space="preserve">
+        <value>InventoryTools 沒有回應，這次沒有更新庫存數量。</value>
+  </data>
 </root>

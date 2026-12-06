@@ -38,8 +38,12 @@ public partial class BuilderWindow
     private LevelingObjective LevelingRunObjective;
     private uint[] LevelingUnlocked = [];
 
-    // 上一次計算擲了例外（已記 Error）；下次按計算時清掉。
-    private bool LevelingFailed;
+    private enum LevelingOutcome { Success, Cancelled, NoBuilds, Failed }
+
+    // 上一次計算的結果種類；Failed 已記 Error。下次按計算時重設。
+    private LevelingOutcome LastLevelingOutcome = LevelingOutcome.Success;
+    private uint[] LevelingAllowed = [];
+    private (int Rank, string Build) LevelingStart = (0, "");
 
     private Dictionary<int, Journey> LastCalc = new();
     private (string Limit, bool IgnoreBuild, bool IgnoreUnlocks, bool MaximizeDurationLimit, LevelingObjective Objective) LastOptions = ("", false, false, false, LevelingObjective.Default);
@@ -80,7 +84,10 @@ public partial class BuilderWindow
             LevelingRunObjective = Plugin.Configuration.LevelingObjective;
             var fcSub = Plugin.DatabaseCache.GetFreeCompanies().GetValueOrDefault(Plugin.GetFCId, FakeFC);
             LevelingUnlocked = fcSub.UnlockedSectors.Where(pair => pair.Value).Select(pair => pair.Key).ToArray();
-            LevelingFailed = false;
+            LevelingAllowed = AllowedSectors.ToArray();
+            LevelingStart = (CurrentBuild.Rank, CurrentBuild.ToString());
+            LastLevelingOutcome = LevelingOutcome.Success;
+            LastCalc = new Dictionary<int, Journey>();
             StartTime = DateTime.Now;
             ProgressStartTime = DateTime.Now;
             Thread = new Thread(DoThingsOffThread);
@@ -111,9 +118,13 @@ public partial class BuilderWindow
             Helper.TextColored(ImGuiColors.HealerGreen, $"{Language.BuilderLevelingInfoElapsedTotal}: {DateTime.Now - StartTime}");
             Helper.TextColored(ImGuiColors.HealerGreen, $"{Language.BuilderLevelingInfoElapsedCurrent}: {DateTime.Now - ProgressStartTime}");
         }
-        else if (LevelingFailed)
+        else if (LastLevelingOutcome == LevelingOutcome.Failed)
         {
             Helper.WrappedError(Language.BuilderLevelingErrorCalculationFailed);
+        }
+        else if (LastLevelingOutcome == LevelingOutcome.NoBuilds)
+        {
+            Helper.WrappedError(Language.BuilderLevelingErrorNoBuilds);
         }
 
         ImGuiHelpers.ScaledDummy(5.0f);
@@ -263,7 +274,7 @@ public partial class BuilderWindow
             {
                 Box.SimpleBox(modifier, () =>
                 {
-                    ImGui.TextUnformatted($"{Language.BuilderLevelingResultStart} {CurrentBuild.Rank} ({CurrentBuild})");
+                    ImGui.TextUnformatted($"{Language.BuilderLevelingResultStart} {LevelingStart.Rank} ({LevelingStart.Build})");
                     ImGui.TextUnformatted($"{Language.BuilderLevelingResultFinal} {LastCalc[lastIdx].RankReached} ({LastCalc[lastIdx].Build})");
                     ImGui.TextUnformatted($"{Language.BuilderLevelingResultVoyages} {lastIdx} ({GetStringFromTimespan(GetTimesFromJourneys(LastCalc.Values))})");
                     ImGui.TextUnformatted($"{Language.BuilderLevelingResultTotal} {LastCalc.Values.Sum(x => x.RouteExp):N0} ({Language.BuilderLevelingResultLeftover} {LastCalc[lastIdx].Leftover:N0})");
@@ -326,9 +337,12 @@ public partial class BuilderWindow
             PossibleBuilds = 0;
             Progress = 1;
 
-            var outTree = BuildRoute();
+            var (outcome, outTree) = BuildRoute();
+            if (outcome == LevelingOutcome.Success && CancelSource.IsCancellationRequested)
+                outcome = LevelingOutcome.Cancelled;
 
-            if (CancelSource.IsCancellationRequested || outTree == null)
+            LastLevelingOutcome = outcome;
+            if (outcome != LevelingOutcome.Success || outTree == null)
                 return;
 
             LastCalc = outTree;
@@ -338,7 +352,7 @@ public partial class BuilderWindow
         }
         catch (Exception ex)
         {
-            LevelingFailed = true;
+            LastLevelingOutcome = LevelingOutcome.Failed;
             try
             {
                 Plugin.Log.Error(ex, "Leveling calculation failed");
@@ -362,7 +376,7 @@ public partial class BuilderWindow
             Plugin.Log.Warning("SubmarineTracker：升級路線計算在 3 秒內沒有停下，卸載照常進行");
     }
 
-    private Dictionary<int, Journey>? BuildRoute()
+    private (LevelingOutcome Outcome, Dictionary<int, Journey>? Tree) BuildRoute()
     {
         var routeBuilds = BuildParts();
 
@@ -371,10 +385,11 @@ public partial class BuilderWindow
         var lastBuild = (Build: new Build.RouteBuild(), Voyages: 0);
 
         var unlocked = LevelingUnlocked;
-        var hasAllowed = AllowedSectors.Count != 0;
+        var allowed = LevelingAllowed;
+        var hasAllowed = allowed.Length != 0;
         var mapBreaks = Sheets.ExplorationSheet
                               .Where(f => Sheets.ExplorationSheet.Where(t => t.StartingPoint).Select(t => t.RowId + 1).Contains(f.RowId))
-                              .Where(r => (hasAllowed && AllowedSectors.Contains(r.RowId)) || IgnoreUnlocks || unlocked.Contains(r.RowId))
+                              .Where(r => (hasAllowed && allowed.Contains(r.RowId)) || IgnoreUnlocks || unlocked.Contains(r.RowId))
                               .ToDictionary(t => t.RankReq, t => (int)t.Map.RowId);
 
         ProgressRank = CurrentBuild.Rank;
@@ -405,33 +420,37 @@ public partial class BuilderWindow
                 foreach (var build in builds)
                 {
                     if (CancelSource.IsCancellationRequested)
-                        return null;
+                        return (LevelingOutcome.Cancelled, null);
 
                     var routeBuild = build;
                     var taskJourneys = new List<Task<Journey>>();
 
                     foreach (var possibleMap in possibleMaps)
-                        taskJourneys.Add(Task.Run(() => GetJourney(routeBuild, possibleMap, unlocked)));
+                        taskJourneys.Add(Task.Run(() => GetJourney(routeBuild, possibleMap, unlocked, allowed)));
 
                     // ReSharper disable once CoVariantArrayConversion
                     try
                     {
                         Task.WaitAll(taskJourneys.ToArray(), CancelSource.Token);
                     }
-                    catch
+                    catch (OperationCanceledException) when (CancelSource.IsCancellationRequested)
+                    {
+                        return (LevelingOutcome.Cancelled, null);
+                    }
+                    catch (Exception ex)
                     {
                         CancelSource.Cancel();
-                        Plugin.Log.Error("Failed operation when waiting for tasks!");
-                        break;
+                        Plugin.Log.Error(ex, "Failed operation when waiting for tasks!");
+                        return (LevelingOutcome.Failed, null);
                     }
 
                     if (CancelSource.IsCancellationRequested)
-                        return null;
+                        return (LevelingOutcome.Cancelled, null);
 
                     if (taskJourneys.Count == 0)
                     {
                         Plugin.Log.Error("No journeys returned, cancelling current build!");
-                        return null;
+                        return (LevelingOutcome.NoBuilds, null);
                     }
 
                     // we can still continue if this would be false, we also want to check if allowed list is set
@@ -461,12 +480,12 @@ public partial class BuilderWindow
             lastBuild.Voyages++;
 
             if (CancelSource.IsCancellationRequested)
-                return null;
+                return (LevelingOutcome.Cancelled, null);
 
             if (bestJourney!.RouteExp == 0)
             {
                 Plugin.Log.Error("Journey returned 0 route exp!");
-                return null;
+                return (LevelingOutcome.NoBuilds, null);
             }
 
             (ProgressRank, leftover) = Sectors.CalculateRankUp(ProgressRank, leftover + bestJourney.RouteExp);
@@ -478,14 +497,13 @@ public partial class BuilderWindow
                 break;
         }
 
-        return CancelSource.IsCancellationRequested ? null : outTree;
+        return CancelSource.IsCancellationRequested ? (LevelingOutcome.Cancelled, null) : (LevelingOutcome.Success, outTree);
     }
 
-    private Journey GetJourney(Build.RouteBuild routeBuild, int possibleMap, uint[] unlocked)
+    private Journey GetJourney(Build.RouteBuild routeBuild, int possibleMap, uint[] unlocked, uint[] allowedSectors)
     {
         routeBuild.Map = possibleMap;
 
-        var allowedSectors = AllowedSectors.ToArray();
         var path = Voyage.FindBestRoute(routeBuild, unlocked, [], allowedSectors, IgnoreUnlocks, AvgBonus, ObjectiveMaximizeDuration());
         var exp = Sectors.CalculateExpForSectors(path.PathPretty, routeBuild.GetSubmarineBuild, AvgBonus);
 

@@ -4695,5 +4695,32 @@ namespace SubmarineTracker.Resources {
                 return ResourceManager.GetString("BuilderLevelingErrorCalculationFailed", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to No usable part combination or route at this rank. Check the part restriction, allowed sectors and unlocks..
+        /// </summary>
+        internal static string BuilderLevelingErrorNoBuilds {
+            get {
+                return ResourceManager.GetString("BuilderLevelingErrorNoBuilds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Needs upload permission; return notifications are sent from this client for now..
+        /// </summary>
+        internal static string ConfigTabOfflineModeNeedsUpload {
+            get {
+                return ResourceManager.GetString("ConfigTabOfflineModeNeedsUpload", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to InventoryTools is not responding; storage counts were not refreshed this time..
+        /// </summary>
+        internal static string StorageInventoryToolsNotResponding {
+            get {
+                return ResourceManager.GetString("StorageInventoryToolsNotResponding", resourceCulture);
+            }
+        }
     }
 }
