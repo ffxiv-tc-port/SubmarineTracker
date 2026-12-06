@@ -117,7 +117,8 @@ public class DatabaseCache : IDisposable
         if (LootRefresh < Environment.TickCount64)
         {
             LootRefresh = Environment.TickCount64 + LongDelay;
-            if (LootCounter == Database.GetCounter("Loot"))
+            var counter = TryGetLootCounter();
+            if (counter != -1 && LootCounter == counter)
                 return;
 
             Task.Run(RefreshLoot);
@@ -178,6 +179,20 @@ public class DatabaseCache : IDisposable
         catch (Exception ex)
         {
             Plugin.Log.Error(ex, "Unable to refresh loot data");
+        }
+    }
+
+    // -1＝讀不到計數（例外或沒有那一列），呼叫端視同有變化。這裡在繪製路徑上，不能擲。
+    private long TryGetLootCounter()
+    {
+        try
+        {
+            return Database.GetCounter("Loot");
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Debug(ex, "Unable to read the loot counter");
+            return -1;
         }
     }
 

@@ -14,7 +14,9 @@ public partial class LootWindow
 
     private static readonly DateTime CustomMinimalDate = new(2023, 4, 1);
     private DateTime CustomMinDate = CustomMinimalDate;
-    private DateTime CustomMaxDate = DateTime.Now.AddDays(5);
+    // CustomMaxSet 為假＝上限沒設、不限；CustomMaxDate 只是日期選擇器的初始值。
+    private DateTime CustomMaxDate = DateTime.Now;
+    private bool CustomMaxSet;
 
     private string CustomMinString = "";
     private string CustomMaxString = "";
@@ -74,7 +76,7 @@ public partial class LootWindow
         BuildCache(selected);
 
         var moneyMade = 0L;
-        var useLimit = (Plugin.Configuration.DateLimit != DateLimit.None || (CustomMinDate != CustomMinimalDate && CustomMaxDate != DateTime.Now));
+        var useLimit = Plugin.Configuration.DateLimit != DateLimit.None || CustomMinDate != CustomMinimalDate || CustomMaxSet;
 
         using (var lootChild = ImRaii.Child("##customLootTableChild", new Vector2(0, -ContentHeight)))
         {
@@ -100,8 +102,10 @@ public partial class LootWindow
 
                         foreach (var (item, count) in CachedList.OrderBy(pair => pair.Key.RowId))
                         {
+                            // 快取每 30 秒才重建，期間收藏可能已移除這件物品。
                             // Long cast is required to prevent the calculation product from overflowing
-                            moneyMade += (long) count * selected[item.RowId];
+                            if (selected.TryGetValue(item.RowId, out var price))
+                                moneyMade += (long) count * price;
 
                             ImGui.TableNextColumn();
                             Helper.DrawScaledIcon(item.Icon, IconSize);
@@ -127,7 +131,7 @@ public partial class LootWindow
             return;
 
         var pos = ImGui.GetCursorPos();
-        var limit = useLimit ? Plugin.Configuration.DateLimit != DateLimit.None ? Language.LootTabCustomOverLimit.Format(Plugin.Configuration.DateLimit.GetName()) : Language.LootTabCustomFromTo.Format(CustomMinDate.ToLongDateWithoutWeekday(), CustomMaxDate.ToLongDateWithoutWeekday()) : "";
+        var limit = useLimit ? Plugin.Configuration.DateLimit != DateLimit.None ? Language.LootTabCustomOverLimit.Format(Plugin.Configuration.DateLimit.GetName()) : Language.LootTabCustomFromTo.Format(CustomMinDate.ToLongDateWithoutWeekday(), (CustomMaxSet ? CustomMaxDate : DateTime.Now).ToLongDateWithoutWeekday()) : "";
         ImGui.TextWrapped(Language.LootTabCustomRewardAmount.Format(limit, NumVoyages, NumSubs));
         ImGui.TextWrapped(Language.LootTabCustomMoneyMade.Format(moneyMade));
 
@@ -165,8 +169,23 @@ public partial class LootWindow
                 ImGui.SameLine();
 
                 var changed = false;
+                var oldMinDate = CustomMinDate;
+                var oldMaxDate = CustomMaxDate;
                 changed |= DateWidget.DatePickerWithInput("FromDate", 1, ref CustomMinString, ref CustomMinDate, Format);
                 changed |= DateWidget.DatePickerWithInput("ToDate", 2, ref CustomMaxString, ref CustomMaxDate, Format, true);
+
+                // 手打日期不會回 true；上限欄清空＝回到不限。
+                changed |= oldMinDate != CustomMinDate;
+                if (oldMaxDate != CustomMaxDate)
+                {
+                    CustomMaxSet = true;
+                    changed = true;
+                }
+                else if (CustomMaxSet && CustomMaxString.Length == 0)
+                {
+                    CustomMaxSet = false;
+                    changed = true;
+                }
 
                 if (changed)
                     LastRefreshTime = 0;
@@ -193,13 +212,13 @@ public partial class LootWindow
             return date >= dateLimit;
         }
 
-        return date >= CustomMinDate && date <= CustomMaxDate;
+        return date >= CustomMinDate && (!CustomMaxSet || date <= CustomMaxDate);
     }
 
     private void CustomRefresh()
     {
         CustomMinString = CustomMinDate.ToString(Format);
-        CustomMaxString = CustomMaxDate.ToString(Format);
+        CustomMaxString = CustomMaxSet ? CustomMaxDate.ToString(Format) : "";
 
         // Rebuild Cache next frame
         LastRefreshTime = 0;
@@ -209,6 +228,7 @@ public partial class LootWindow
     {
         CustomMinDate = CustomMinimalDate;
         CustomMaxDate = DateTime.Now;
+        CustomMaxSet = false;
 
         CustomRefresh();
     }

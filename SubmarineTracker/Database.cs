@@ -250,20 +250,6 @@ public class Database : IDisposable
         cmd.ExecuteNonQuery();
     }
 
-    internal void PerformMaintenance()
-    {
-        using var scope = LockConnection();
-        Connection.Execute(@"
-            VACUUM;
-            REINDEX messages;
-            ANALYZE;
-        ");
-    }
-
-    private string LogPath => DbPath + "-wal";
-    internal long DatabaseSize() => !File.Exists(DbPath) ? 0 : new FileInfo(DbPath).Length;
-    internal long DatabaseLogSize() => !File.Exists(LogPath) ? 0 : new FileInfo(LogPath).Length;
-
     internal void InsertLootEntry(Loot loot)
     {
         using var scope = LockConnection();
@@ -506,9 +492,10 @@ public class Database : IDisposable
         using var cmd = Connection.CreateCommand();
 
         cmd.CommandText = $"SELECT (count) FROM counters WHERE Key = '{counter}'";
-        cmd.CommandTimeout = 120;
 
-        return (long) (cmd.ExecuteScalar() ?? -1);
+        // 查無那一列回 null（或 DBNull）：回 -1＝未知，呼叫端視同有變化。
+        var value = cmd.ExecuteScalar();
+        return value is null or DBNull ? -1 : Convert.ToInt64(value);
     }
 
     /// <summary>
@@ -588,7 +575,8 @@ internal class LootReader(DbDataReader reader) : IEnumerable<Loot>
                     AdditionalHQ = reader.GetBoolean(18),
 
                     Unlocked = (uint)reader.GetInt32(19),
-                    Date = DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(20)).DateTime,
+                    // 寫入是本地時間；讀回也轉本地，顯示、日期範圍與以 Ticks 去重才在同一時區。
+                    Date = DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(20)).LocalDateTime,
                     Valid = reader.GetBoolean(21),
                 };
             }

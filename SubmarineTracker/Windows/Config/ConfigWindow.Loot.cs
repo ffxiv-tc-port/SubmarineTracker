@@ -50,6 +50,7 @@ public partial class ConfigWindow
             {
                 Plugin.Configuration.CustomLootProfiles.Remove(combo[CurrentCollectionId]);
                 CurrentCollectionId = 0;
+                Plugin.Configuration.Save();
             }
 
             if (forbidden && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
