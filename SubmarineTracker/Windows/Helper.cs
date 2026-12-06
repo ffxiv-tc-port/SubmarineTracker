@@ -28,7 +28,6 @@ public static class Helper
                                          new PopupMenu.PopupMenuItemSelectable(Language.WindowNameConfig, plugin.OpenConfig, Language.MenuTooltipConfig),
                                          new PopupMenu.PopupMenuItemSeparator(),
                                          new PopupMenu.PopupMenuItemSelectable(Language.MenuEntryDiscordThread, Plugin.DiscordSupport, Language.MenuTooltipDiscordThread),
-                                         new PopupMenu.PopupMenuItemSelectable(Language.MenuEntryLocalization, Plugin.DiscordSupport, Language.MenuTooltipLocalization),
                                          new PopupMenu.PopupMenuItemSelectable(Language.MenuEntryIssues, Plugin.IssuePage, Language.MenuTooltipIssues),
                                          new PopupMenu.PopupMenuItemSelectable(Language.MenuEntryKoFi, Plugin.Kofi, Language.MenuTooltipKoFi),
                                          new PopupMenu.PopupMenuItemSelectable(Language.MenuEntryWebsite, Plugin.Website, Language.MenuTooltipWebsite),

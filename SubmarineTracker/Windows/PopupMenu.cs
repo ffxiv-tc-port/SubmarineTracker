@@ -74,7 +74,8 @@ public class PopupMenu
                               ImGui.IsMouseReleased(ImGuiMouseButton.Right) && OpenButtons is PopupMenuButtons.All or PopupMenuButtons.Right or PopupMenuButtons.LeftRight ||
                               ImGui.IsMouseReleased(ImGuiMouseButton.Middle) && OpenButtons is PopupMenuButtons.All or PopupMenuButtons.Middle;
 
-        if (ImGui.IsItemHovered(AllowWhenDisabled & AllowWhenOverlapped & AllowWhenBlockedByPopup & AllowWhenBlockedByActiveItem & AnyWindow) && isMouseReleased)
+        // AnyWindow 不是 IsItemHovered 接受的旗標（ImGui 會 assert），所以不放。
+        if (ImGui.IsItemHovered(AllowWhenDisabled | AllowWhenOverlapped | AllowWhenBlockedByPopup | AllowWhenBlockedByActiveItem) && isMouseReleased)
             ImGui.OpenPopup($"RightClick{Id}");
 
         using var popup = ImRaii.Popup($"RightClick{Id}");
