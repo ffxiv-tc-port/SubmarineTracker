@@ -60,6 +60,11 @@ public partial class ConfigWindow
             ImGuiComponents.HelpMarker(Language.ConfigTabTooltipSendReturn);
 
             changed |= ImGui.Checkbox(Language.ConfigTabCheckboxOfflineMode, ref Plugin.Configuration.WebhookOfflineMode);
+            if (Plugin.Configuration.WebhookOfflineMode && !Plugin.Configuration.UploadPermission)
+            {
+                ImGui.SameLine();
+                Helper.TextColored(ImGuiColors.DalamudOrange, Language.ConfigTabOfflineModeNeedsUpload);
+            }
             using (ImRaii.PushColor(ImGuiCol.Header, ImGuiColors.ParsedPurple))
             {
                 if (ImGui.CollapsingHeader(Language.ConfigTabHeaderOfflineLabel))

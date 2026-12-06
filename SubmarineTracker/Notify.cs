@@ -10,9 +10,21 @@ using SubmarineTracker.Windows.Config;
 
 namespace SubmarineTracker;
 
-public class Notify
+/// <remarks>
+/// 「已通知」只存在記憶體：返航早於插件載入時刻的只發聊天提醒、不送 webhook（上一個執行個體或關機前的事）；
+/// 未登入時整段返航判斷不跑、不記已通知，登入後再判。
+/// 多開去重以「公會＋註冊時間＋返航時間」為名的具名事件：先建立的客戶端送出，其他客戶端看到已存在就略過。
+/// </remarks>
+public class Notify : IDisposable
 {
     private readonly Plugin Plugin;
+    private readonly DateTime LoadTime = DateTime.UtcNow;
+
+    // 具名事件要留著不關：關掉最後一個控制代碼，物件就消失，別的客戶端會以為沒人送過。
+    private static readonly TimeSpan ReturnClaimLifetime = TimeSpan.FromMinutes(10);
+    private readonly object ReturnClaimLock = new();
+    private readonly List<(EventWaitHandle Handle, DateTime Created)> ReturnClaims = [];
+    private bool Disposed;
 
     private bool IsInitialized;
     private readonly HashSet<string> FinishedNotifications = [];
@@ -26,6 +38,18 @@ public class Notify
     public Notify(Plugin plugin)
     {
         Plugin = plugin;
+    }
+
+    public void Dispose()
+    {
+        lock (ReturnClaimLock)
+        {
+            Disposed = true;
+            foreach (var (handle, _) in ReturnClaims)
+                handle.Dispose();
+
+            ReturnClaims.Clear();
+        }
     }
 
     private void Init()
@@ -46,9 +70,15 @@ public class Notify
         if (!IsInitialized)
             Init();
 
+        // 未登入時不記已通知：登入後才判，晚於載入時刻返航的那幾艘照樣送 webhook。
+        var loggedIn = Plugin.ClientState.IsLoggedIn;
+
         // Same order as GetFCOrderWithoutHidden(), walked directly: this runs every frame.
         foreach (var (id, hidden) in Plugin.Configuration.ManagedFCs)
         {
+            if (!loggedIn)
+                break;
+
             if (hidden)
                 continue;
 
@@ -74,7 +104,7 @@ public class Notify
                     if (Plugin.Configuration.NotifyForReturns)
                         SendReturn(sub, fc);
 
-                    if (Plugin.Configuration.WebhookReturn)
+                    if (Plugin.Configuration.WebhookReturn && sub.ReturnTime >= LoadTime)
                         QueueReturnWebhook(sub, fc);
                 }
             }
@@ -144,7 +174,7 @@ public class Notify
         if (Plugin.Configuration.WebhookDispatch)
             SendDispatchWebhook(sub, currentFC, returnTime);
 
-        if (Plugin.Configuration.WebhookOfflineMode)
+        if (Plugin.OfflineModeEffective)
             SendOfflineModeData(sub, currentFC, returnTime);
     }
 
@@ -166,19 +196,15 @@ public class Notify
 
     public void SendReturnWebhook(Submarine sub, FreeCompany fc)
     {
-        // No need to send messages if the user isn't logged in (also prevents sending on startup)
-        if (!Plugin.ClientState.IsLoggedIn)
-            return;
-
-        if (Plugin.Configuration.WebhookOfflineMode)
+        // 離線模式實際生效時由代送端在返航時送；許可權關著時代送不會送，這裡照送。
+        if (Plugin.OfflineModeEffective)
             return;
 
         if (!Plugin.Configuration.WebhookUrl.StartsWith("https://"))
             return;
 
         // Prevent that multibox user send multiple webhook triggers
-        using var mutex = new Mutex(false, "Global\\SubmarineTrackerMutex");
-        if (!mutex.WaitOne(0, false))
+        if (!TryClaimReturn(fc.FreeCompanyId, sub.Register, sub.Return))
             return;
 
         var content = new Webhook.WebhookContent();
@@ -190,10 +216,51 @@ public class Notify
         });
 
         Webhook.PostMessage(content);
+    }
 
-        // Ensure that the other process had time to catch up
-        Thread.Sleep(500);
-        mutex.ReleaseMutex();
+    // 回 false＝別的客戶端已經送過這一則。建立失敗時照送：寧可重複也不要漏。
+    private bool TryClaimReturn(ulong fcId, uint register, uint returnTime)
+    {
+        EventWaitHandle handle;
+        bool createdNew;
+        try
+        {
+            handle = new EventWaitHandle(false, EventResetMode.ManualReset, $"Global\\SubmarineTrackerReturn_{fcId}_{register}_{returnTime}", out createdNew);
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Warning(ex, "Unable to create the return webhook claim, sending anyway");
+            return true;
+        }
+
+        if (!createdNew)
+        {
+            handle.Dispose();
+            return false;
+        }
+
+        lock (ReturnClaimLock)
+        {
+            if (Disposed)
+            {
+                handle.Dispose();
+                return true;
+            }
+
+            var now = DateTime.UtcNow;
+            for (var i = ReturnClaims.Count - 1; i >= 0; i--)
+            {
+                if (now - ReturnClaims[i].Created < ReturnClaimLifetime)
+                    continue;
+
+                ReturnClaims[i].Handle.Dispose();
+                ReturnClaims.RemoveAt(i);
+            }
+
+            ReturnClaims.Add((handle, now));
+        }
+
+        return true;
     }
 
     public void SendOfflineModeData(Submarine sub, FreeCompany fc, uint returnTime)

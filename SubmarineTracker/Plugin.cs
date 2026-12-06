@@ -176,6 +176,7 @@ public class Plugin : IDalamudPlugin
         ClientState.Login -= StartupStorageMessage;
         Framework.Update -= FrameworkUpdate;
         Framework.Update -= Notify.NotifyLoop;
+        Notify.Dispose();
     }
 
     private void LanguageChanged(string langCode)
@@ -538,6 +539,13 @@ public class Plugin : IDalamudPlugin
             Task.Run(() => Export.UploadLoot(loot));
         }
     }
+
+    /// <summary>
+    /// 離線模式實際會由代送端送出時為真：要有上傳許可權，且已過告知後的等待期。
+    /// 否則代送不會送，返回通知改由本機送。
+    /// </summary>
+    public static bool OfflineModeEffective =>
+        Configuration.WebhookOfflineMode && Configuration.UploadPermission && Configuration.UploadNotificationReceived <= DateTime.Now;
 
     public static void UploadNotify(Export.SubNotify notify)
     {
