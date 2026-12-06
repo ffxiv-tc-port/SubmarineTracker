@@ -55,11 +55,20 @@ public partial class ConfigWindow
             }
         }
 
+        if (Export.ThirdPartyUploadEnabled)
+            changed |= DrawUploadPermission();
+
+        if (changed)
+            Plugin.Configuration.Save();
+    }
+
+    private static bool DrawUploadPermission()
+    {
         ImGuiHelpers.ScaledDummy(5.0f);
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryUploads);
 
-        changed |= ImGui.Checkbox(Language.ConfigTabCheckboxUploadPermission, ref Plugin.Configuration.UploadPermission);
+        var changed = ImGui.Checkbox(Language.ConfigTabCheckboxUploadPermission, ref Plugin.Configuration.UploadPermission);
 
         Helper.WrappedTextWithColor(ImGuiColors.HealerGreen, Language.ConfigTabUploadInformation1);
         Helper.WrappedTextWithColor(ImGuiColors.DalamudViolet, Language.ConfigTabUploadWhat);
@@ -72,7 +81,6 @@ public partial class ConfigWindow
             Helper.WrappedTextWithColor(ImGuiColors.DalamudViolet, Language.ConfigTabUploadPoint4);
         }
 
-        if (changed)
-            Plugin.Configuration.Save();
+        return changed;
     }
 }

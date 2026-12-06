@@ -82,10 +82,16 @@ public class Plugin : IDalamudPlugin
 
     private bool ShowIgnoredWarning = true;
     private bool ShowStorageMessage = true;
+    private bool PendingUploadDisabledNotice;
 
     public Plugin()
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+
+        // 舊鍵只在這裡讀一次：原本開著上傳或離線模式的人，登入後在聊天欄說明一次已停用。
+        PendingUploadDisabledNotice = !Export.ThirdPartyUploadEnabled
+                                      && !Configuration.UploadDisabledNoticeShown
+                                      && (Configuration.UploadPermission || Configuration.WebhookOfflineMode);
 
         LanguageChanged(PluginInterface.UiLanguage);
 
@@ -276,6 +282,9 @@ public class Plugin : IDalamudPlugin
         if (local == null)
             return;
 
+        if (PendingUploadDisabledNotice)
+            ShowUploadDisabledNotice();
+
         // Refresh inventory slot count
         Storage.GetFreeSlotCount();
 
@@ -292,7 +301,7 @@ public class Plugin : IDalamudPlugin
             return;
 
         // Notify the user once about upload opt out
-        if (Configuration.UploadNotification)
+        if (Export.ThirdPartyUploadEnabled && Configuration.UploadNotification)
         {
             // User received the notice, so we schedule the first upload 1h after
             Configuration.UploadNotification = false;
@@ -424,6 +433,15 @@ public class Plugin : IDalamudPlugin
         }
     }
 
+    private void ShowUploadDisabledNotice()
+    {
+        PendingUploadDisabledNotice = false;
+        Configuration.UploadDisabledNoticeShown = true;
+        Configuration.Save();
+
+        ChatGui.Print(Utils.SuccessMessage(Language.NotificationsThirdPartyUploadDisabled));
+    }
+
     private void SendStorageMessage(ulong fcId)
     {
         var status = Storage.CheckLeftovers(DatabaseCache.GetSubmarines().Where(s => s.FreeCompanyId == fcId));
@@ -541,6 +559,9 @@ public class Plugin : IDalamudPlugin
 
     public static void UploadLoot(Loot loot)
     {
+        if (!Export.ThirdPartyUploadEnabled)
+            return;
+
         if (Configuration.UploadPermission)
         {
             // Check that the user had enough time to opt out after notification
@@ -551,15 +572,11 @@ public class Plugin : IDalamudPlugin
         }
     }
 
-    /// <summary>
-    /// 離線模式實際會由代送端送出時為真：要有上傳許可權，且已過告知後的等待期。
-    /// 否則代送不會送，返回通知改由本機送。
-    /// </summary>
-    public static bool OfflineModeEffective =>
-        Configuration.WebhookOfflineMode && Configuration.UploadPermission && Configuration.UploadNotificationReceived <= DateTime.Now;
-
     public static void UploadNotify(Export.SubNotify notify)
     {
+        if (!Export.ThirdPartyUploadEnabled)
+            return;
+
         if (Configuration.UploadPermission)
         {
             // Check that the user had enough time to opt out after notification

@@ -16,6 +16,13 @@ namespace SubmarineTracker.Data;
 public static class Export
 {
     private const string BaseUrl = "https://infi.ovh/api/";
+
+    /// <summary>
+    /// 對 <see cref="BaseUrl"/> 的上傳與離線模式總閘門，寫死關閉：本移植不在執行期連第三方網站。
+    /// 程式碼保留以便同步上游；改回 true 時，<see cref="Notify.SendReturnWebhook"/> 要加回
+    /// 「離線模式生效就不送」，否則同一次返回會由本機與代送各送一次。
+    /// </summary>
+    public static bool ThirdPartyUploadEnabled => false;
     private const string AnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiJ9.Ur6wgi_rD4dr3uLLvbLoaEvfLCu4QFWdrF-uHRtbl_s";
     private static readonly HttpClient Client = new();
 
@@ -235,6 +242,9 @@ public static class Export
 
     public static async void UploadLoot(SubmarineTracker.Loot newLoot)
     {
+        if (!ThirdPartyUploadEnabled)
+            return;
+
         try
         {
             var lootEntry = new Loot(newLoot);
@@ -255,6 +265,9 @@ public static class Export
 
     public static async void UploadNotify(SubNotify notify)
     {
+        if (!ThirdPartyUploadEnabled)
+            return;
+
         try
         {
             var content = new StringContent(JsonConvert.SerializeObject(notify), Encoding.UTF8, "application/json");

@@ -4706,11 +4706,11 @@ namespace SubmarineTracker.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Needs upload permission; return notifications are sent from this client for now..
+        ///   Looks up a localized string similar to Uploads and offline-mode notifications to the third-party site infi.ovh have been disabled (this version no longer contacts third-party sites). Local Discord webhooks are sent as before..
         /// </summary>
-        internal static string ConfigTabOfflineModeNeedsUpload {
+        internal static string NotificationsThirdPartyUploadDisabled {
             get {
-                return ResourceManager.GetString("ConfigTabOfflineModeNeedsUpload", resourceCulture);
+                return ResourceManager.GetString("NotificationsThirdPartyUploadDisabled", resourceCulture);
             }
         }
         

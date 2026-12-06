@@ -174,7 +174,7 @@ public class Notify : IDisposable
         if (Plugin.Configuration.WebhookDispatch)
             SendDispatchWebhook(sub, currentFC, returnTime);
 
-        if (Plugin.OfflineModeEffective)
+        if (Export.ThirdPartyUploadEnabled && Plugin.Configuration.WebhookOfflineMode)
             SendOfflineModeData(sub, currentFC, returnTime);
     }
 
@@ -196,10 +196,6 @@ public class Notify : IDisposable
 
     public void SendReturnWebhook(Submarine sub, FreeCompany fc)
     {
-        // 離線模式實際生效時由代送端在返航時送；許可權關著時代送不會送，這裡照送。
-        if (Plugin.OfflineModeEffective)
-            return;
-
         if (!Plugin.Configuration.WebhookUrl.StartsWith("https://"))
             return;
 

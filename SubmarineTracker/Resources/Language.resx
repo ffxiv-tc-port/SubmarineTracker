@@ -1613,8 +1613,8 @@ Only the name and the sectors of that plan are overwritten.</value>
   <data name="BuilderLevelingErrorNoBuilds" xml:space="preserve">
         <value>No usable part combination or route at this rank. Check the part restriction, allowed sectors and unlocks.</value>
   </data>
-  <data name="ConfigTabOfflineModeNeedsUpload" xml:space="preserve">
-        <value>Needs upload permission; return notifications are sent from this client for now.</value>
+  <data name="NotificationsThirdPartyUploadDisabled" xml:space="preserve">
+        <value>Uploads and offline-mode notifications to the third-party site infi.ovh have been disabled (this version no longer contacts third-party sites). Local Discord webhooks are sent as before.</value>
   </data>
   <data name="StorageInventoryToolsNotResponding" xml:space="preserve">
         <value>InventoryTools is not responding; storage counts were not refreshed this time.</value>

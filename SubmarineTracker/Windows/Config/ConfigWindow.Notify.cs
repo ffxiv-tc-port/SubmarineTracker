@@ -1,6 +1,7 @@
 ﻿using System.Text.RegularExpressions;
 using Dalamud.Interface;
 using Dalamud.Interface.Components;
+using SubmarineTracker.Data;
 using SubmarineTracker.Resources;
 
 namespace SubmarineTracker.Windows.Config;
@@ -59,39 +60,8 @@ public partial class ConfigWindow
             changed |= ImGui.Checkbox(Language.ConfigTabCheckboxSendReturn, ref Plugin.Configuration.WebhookReturn);
             ImGuiComponents.HelpMarker(Language.ConfigTabTooltipSendReturn);
 
-            changed |= ImGui.Checkbox(Language.ConfigTabCheckboxOfflineMode, ref Plugin.Configuration.WebhookOfflineMode);
-            if (Plugin.Configuration.WebhookOfflineMode && !Plugin.Configuration.UploadPermission)
-            {
-                ImGui.SameLine();
-                Helper.TextColored(ImGuiColors.DalamudOrange, Language.ConfigTabOfflineModeNeedsUpload);
-            }
-            using (ImRaii.PushColor(ImGuiCol.Header, ImGuiColors.ParsedPurple))
-            {
-                if (ImGui.CollapsingHeader(Language.ConfigTabHeaderOfflineLabel))
-                {
-                    using var indent = ImRaii.PushIndent(5.0f);
-                    Helper.TextWrapped(Language.ConfigTabOfflineModeText1);
-
-                    ImGuiHelpers.ScaledDummy(5.0f);
-
-                    Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabOfflineModeText2);
-                    Helper.BulletText(Language.ConfigTabOfflineModeText3);
-                    Helper.BulletText(Language.ConfigTabOfflineModeText4);
-                    Helper.BulletText(Language.ConfigTabOfflineModeText5);
-                    Helper.BulletText(Language.ConfigTabOfflineModeText6);
-                    Helper.BulletText(Language.ConfigTabOfflineModeText7);
-
-                    ImGuiHelpers.ScaledDummy(5.0f);
-
-                    Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabOfflineModeText8);
-                    Helper.TextWrapped(Language.ConfigTabOfflineModeText9);
-
-                    ImGuiHelpers.ScaledDummy(5.0f);
-
-                    Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabOfflineModeText10);
-                    Helper.TextWrapped(Language.ConfigTabOfflineModeText11);
-                }
-            }
+            if (Export.ThirdPartyUploadEnabled)
+                changed |= DrawOfflineMode();
 
             using (ImRaii.PushColor(ImGuiCol.Header, ImGuiColors.ParsedPurple))
             {
@@ -131,7 +101,7 @@ public partial class ConfigWindow
             ImGui.TextUnformatted(Language.ConfigTabHeaderWebhookUrl);
             changed |= ImGui.InputText("##Url", ref Plugin.Configuration.WebhookUrl, 255);
 
-            if (Plugin.Configuration.WebhookOfflineMode && !ValidRegex)
+            if (Export.ThirdPartyUploadEnabled && Plugin.Configuration.WebhookOfflineMode && !ValidRegex)
                 Helper.TextColored(ImGuiColors.DPSRed, Language.ConfigTabErrorInvalidWebhook);
 
             ImGui.AlignTextToFramePadding();
@@ -199,6 +169,40 @@ public partial class ConfigWindow
             ValidRegex = WebhookRegex().IsMatch(Plugin.Configuration.WebhookUrl);
             Plugin.Configuration.Save();
         }
+    }
+
+    private bool DrawOfflineMode()
+    {
+        var changed = ImGui.Checkbox(Language.ConfigTabCheckboxOfflineMode, ref Plugin.Configuration.WebhookOfflineMode);
+        using (ImRaii.PushColor(ImGuiCol.Header, ImGuiColors.ParsedPurple))
+        {
+            if (ImGui.CollapsingHeader(Language.ConfigTabHeaderOfflineLabel))
+            {
+                using var indent = ImRaii.PushIndent(5.0f);
+                Helper.TextWrapped(Language.ConfigTabOfflineModeText1);
+
+                ImGuiHelpers.ScaledDummy(5.0f);
+
+                Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabOfflineModeText2);
+                Helper.BulletText(Language.ConfigTabOfflineModeText3);
+                Helper.BulletText(Language.ConfigTabOfflineModeText4);
+                Helper.BulletText(Language.ConfigTabOfflineModeText5);
+                Helper.BulletText(Language.ConfigTabOfflineModeText6);
+                Helper.BulletText(Language.ConfigTabOfflineModeText7);
+
+                ImGuiHelpers.ScaledDummy(5.0f);
+
+                Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabOfflineModeText8);
+                Helper.TextWrapped(Language.ConfigTabOfflineModeText9);
+
+                ImGuiHelpers.ScaledDummy(5.0f);
+
+                Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabOfflineModeText10);
+                Helper.TextWrapped(Language.ConfigTabOfflineModeText11);
+            }
+        }
+
+        return changed;
     }
 
     [GeneratedRegex(@"^.*(discord|discordapp)\.com\/api\/webhooks\/([\d]+)\/([a-z0-9_-]+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant)]

@@ -98,9 +98,10 @@ public class Configuration : IPluginConfiguration
 
     public bool UploadNotification = true;
     public DateTime UploadNotificationReceived = DateTime.MaxValue;
-    // 預設關閉：上傳潛艇撈寶資料到外部服務（Data/Export.cs 的 https://infi.ovh/api/）
-    // 屬於 opt-in，不應該是出貨預設。要開請在設定視窗自行勾選。
     public bool UploadPermission = false;
+    // Upload*／WebhookOfflineMode 在 Export.ThirdPartyUploadEnabled 關著時不讀（只在載入時判要不要印停用說明），
+    // 留著保存使用者原本的選擇；這個旗標記錄停用說明已印過。
+    public bool UploadDisabledNoticeShown = false;
 
     public Dictionary<ulong, string> IgnoredCharacters = new();
 
