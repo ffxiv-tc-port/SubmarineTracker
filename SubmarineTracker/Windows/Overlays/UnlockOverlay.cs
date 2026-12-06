@@ -113,8 +113,8 @@ public class UnlockOverlay : Window, IDisposable
                 continue;
             }
 
-            var unlockText = $"{NumToLetter(unlocked.RowId, true)}. {UpperCaseStr(unlocked.Destination)}";
-            var visitText = $"{Language.NextOverlayTextVisit} {NumToLetter(unlockedFrom.RowId, true)}. {UpperCaseStr(unlockedFrom.Destination)}";
+            var unlockText = $"{NumToLetter(unlocked.RowId, true)}. {unlocked.DisplayName()}";
+            var visitText = $"{Language.NextOverlayTextVisit} {NumToLetter(unlockedFrom.RowId, true)}. {unlockedFrom.DisplayName()}";
 
             var avail = ImGui.GetWindowSize().X;
             var textWidth1 = ImGui.CalcTextSize(unlockText).X;

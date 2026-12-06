@@ -46,7 +46,7 @@ public partial class BuilderWindow
             if (listBox.Success)
             {
                 foreach (var location in Voyage.ToExplorationArray(CurrentBuild.Sectors))
-                    if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {UpperCaseStr(location.Destination)}"))
+                    if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {location.DisplayName()}"))
                         CurrentBuild.Sectors.Remove(location.RowId);
             }
         }
@@ -66,19 +66,19 @@ public partial class BuilderWindow
                     {
                         if (unlocked && explored)
                         {
-                            if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {UpperCaseStr(location.Destination)}"))
+                            if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {location.DisplayName()}"))
                                 CurrentBuild.Sectors.Add(location.RowId);
                         }
                         else if (unlocked)
                         {
                             using (ImRaii.PushColor(ImGuiCol.Text, ImGuiColors.DalamudViolet))
-                                if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {UpperCaseStr(location.Destination)}"))
+                                if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {location.DisplayName()}"))
                                     CurrentBuild.Sectors.Add(location.RowId);
                         }
                         else
                         {
                             using (ImRaii.PushColor(ImGuiCol.Text, ImGuiColors.DalamudRed))
-                                if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {UpperCaseStr(location.Destination)}"))
+                                if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {location.DisplayName()}"))
                                     CurrentBuild.Sectors.Add(location.RowId);
 
                             unlockTooltip = true;
@@ -87,7 +87,7 @@ public partial class BuilderWindow
                     else
                     {
                         using (ImRaii.PushColor(ImGuiCol.Text, ImGuiColors.DPSRed))
-                            ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {UpperCaseStr(location.Destination)}");
+                            ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {location.DisplayName()}");
                     }
 
                     if (ImGui.IsItemHovered())
@@ -127,11 +127,15 @@ public partial class BuilderWindow
 
         if (unlockedFrom.Sector != SectorType.UnknownUnlock)
         {
-            if (unlockedFrom.Sector != SectorType.Begin)
+            if (unlockedFrom.Sector != SectorType.Begin && !Unlocks.SectorExistsInGame((uint)unlockedFrom.Sector))
+            {
+                Helper.TextColored(ImGuiColors.DalamudRed, Language.TermsUnknown);
+            }
+            else if (unlockedFrom.Sector != SectorType.Begin)
             {
                 var unlockPoint = Sheets.ExplorationSheet.GetRow((uint)unlockedFrom.Sector);
                 var mapPoint = Voyage.FindVoyageStart(unlockPoint.RowId);
-                Helper.TextColored(otherUnlocked ? ImGuiColors.HealerGreen : ImGuiColors.DalamudRed, $"{NumToLetter((uint)unlockedFrom.Sector - mapPoint)}. {UpperCaseStr(unlockPoint.Destination)}");
+                Helper.TextColored(otherUnlocked ? ImGuiColors.HealerGreen : ImGuiColors.DalamudRed, $"{NumToLetter((uint)unlockedFrom.Sector - mapPoint)}. {unlockPoint.DisplayName()}");
 
                 if (unlockedFrom.Sub)
                     Helper.TextColored(ImGuiColors.TankBlue, Language.BuilderWindowTooltipUnlocksSlot);

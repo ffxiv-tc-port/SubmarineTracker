@@ -67,7 +67,7 @@ public partial class BuilderWindow
                 if (subRow == null)
                     ImGui.TextUnformatted($"{Language.TermsUnknown} ({itemDetail.Sector})");
                 else
-                    ImGui.TextUnformatted($"{UpperCaseStr(subRow.Value.Destination)} ({NumToLetter(subRow.Value.RowId, true)} - {MapToThreeLetter(subRow.Value.RowId, true)})");
+                    ImGui.TextUnformatted($"{subRow.Value.DisplayName()} ({NumToLetter(subRow.Value.RowId, true)} - {MapToThreeLetter(subRow.Value.RowId, true)})");
 
                 ImGui.TableNextColumn();
                 Helper.CenterText($"{itemDetail.Tier}");

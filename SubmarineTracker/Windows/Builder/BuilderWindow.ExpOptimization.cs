@@ -146,7 +146,7 @@ public partial class BuilderWindow
                             var startPoint = Voyage.FindVoyageStart(BestRoute.Path[0]);
                             foreach (var location in Voyage.ToExplorationArray(BestRoute.Path))
                                 if (location.RowId > startPoint)
-                                    ImGui.TextUnformatted($"{NumToLetter(location.RowId - startPoint)}. {UpperCaseStr(location.Destination)}");
+                                    ImGui.TextUnformatted($"{NumToLetter(location.RowId - startPoint)}. {location.DisplayName()}");
 
                             CurrentBuild.UpdateOptimized(BestRoute);
                         }
@@ -268,7 +268,7 @@ public partial class BuilderWindow
                     ExcelSheetSelector<SubmarineExploration>.FilteredSearchSheet = null!;
                     ExplorationPopupOptions = new()
                     {
-                        FormatRow = e => $"{NumToLetter(e.RowId, true)}. {UpperCaseStr(e.Destination)} ({Language.TermsRank} {e.RankReq})",
+                        FormatRow = e => $"{NumToLetter(e.RowId, true)}. {e.DisplayName()} ({Language.TermsRank} {e.RankReq})",
                         FilteredSheet = Sheets.ExplorationSheet.Where(r => !error && !r.StartingPoint && r.Map.RowId == CurrentBuild.MapRowId && (IgnoreUnlocks || fcSub.UnlockedSectors.GetValueOrDefault(r.RowId)) && r.RankReq <= CurrentBuild.Rank)
                     };
                 }
@@ -288,7 +288,7 @@ public partial class BuilderWindow
                     {
                         foreach (var p in MustInclude.ToArray())
                         {
-                            if (ImGui.Selectable($"{NumToLetter(p.RowId - startPoint)}. {UpperCaseStr(p.Destination)}"))
+                            if (ImGui.Selectable($"{NumToLetter(p.RowId - startPoint)}. {p.DisplayName()}"))
                             {
                                 MustInclude.Remove(p);
                                 OptionsChanged = true;

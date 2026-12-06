@@ -24,7 +24,12 @@ public static class Utils
         if (article == 1)
             return s.ExtractText();
 
-        var sb = new StringBuilder(s.ExtractText());
+        return UpperCaseStr(s.ExtractText());
+    }
+
+    public static string UpperCaseStr(string text)
+    {
+        var sb = new StringBuilder(text);
         var lastSpace = true;
         for (var i = 0; i < sb.Length; ++i)
         {
@@ -48,17 +53,8 @@ public static class Utils
         if (resolveToMap)
             key = Voyage.FindMapFromSector(key);
 
-        return key switch
-        {
-            1 => "Deep-sea",
-            2 => "Sea of Ash",
-            3 => "Sea of Jade",
-            4 => "Sirensong",
-            5 => "Lilac Sea",
-            6 => "South Indigo",
-            7 => "Northern Empty",
-            _ => Language.TermUnknown
-        };
+        // 從遊戲表讀：台服是繁中地圖名，新地圖不用等寫死表更新。
+        return Sheets.MapSheet.TryGetRow(key, out var map) && !map.Name.IsEmpty ? UpperCaseStr(map.Name) : Language.TermUnknown;
     }
 
     public static string MapToThreeLetter(int key, bool resolveToMap = false) => MapToThreeLetter((uint) key, resolveToMap);
@@ -76,7 +72,7 @@ public static class Utils
             5 => "TLS",
             6 => "SID",
             7 => "TNE",
-            _ => ""
+            _ => Sheets.MapSheet.TryGetRow(key, out var map) ? UpperCaseStr(map.Name) : ""
         };
     }
 

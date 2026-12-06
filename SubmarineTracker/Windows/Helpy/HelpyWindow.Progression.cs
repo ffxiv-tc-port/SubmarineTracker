@@ -12,7 +12,7 @@ public partial class HelpyWindow
 
     private void InitProgression()
     {
-        UnlockPath = Unlocks.FindUnlockPath(Unlocks.SectorToUnlock.Last(s => s.Value.Sector != SectorType.UnknownUnlock).Key);
+        UnlockPath = Unlocks.FindUnlockPath(Unlocks.LastSectorInGame());
         UnlockPath.Reverse();
     }
 
@@ -120,7 +120,7 @@ public partial class HelpyWindow
         var startPoint = Voyage.FindVoyageStart(explorationPoint.RowId);
 
         var letter = Utils.NumToLetter(explorationPoint.RowId - startPoint);
-        var dest = Utils.UpperCaseStr(explorationPoint.Destination);
+        var dest = explorationPoint.DisplayName();
         var rank = explorationPoint.RankReq;
         var special = unlockedFrom.Sub
                           ? $"{Language.TermsRank} {rank} <{Language.ProgressionTabTooltipUnlocksSlot}>"

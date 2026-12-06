@@ -73,6 +73,7 @@ public static class Importer
 
             using var itemStream = File.OpenRead(Path.Combine(Plugin.PluginDir, FilenameItem));
             ItemDetailed = MessagePackSerializer.Deserialize<ItemDetailed>(itemStream);
+            DropSectorsMissingInGame();
         }
         catch (Exception ex)
         {
@@ -81,6 +82,24 @@ public static class Importer
             ItemDetailed = new ItemDetailed();
             CalculatedData = new CalculatedData();
         }
+    }
+
+    // 隨包的物品資料是國際服的，含台服還沒有的航點：只留遊戲資料裡真的存在的航點，一個都不剩的物品整件不列。
+    // 配置器搜尋與 IPC 都讀這份；IPC 對被拿掉的物品照契約回空 List。
+    private static void DropSectorsMissingInGame()
+    {
+        var kept = new Dictionary<uint, List<ItemDetail>>(ItemDetailed.Items.Count);
+        var dropped = 0;
+        foreach (var (itemId, details) in ItemDetailed.Items)
+        {
+            var valid = details.Where(detail => Unlocks.SectorExistsInGame(detail.Sector)).ToList();
+            dropped += details.Count - valid.Count;
+            if (valid.Count != 0)
+                kept[itemId] = valid;
+        }
+
+        Plugin.Log.Debug($"ItemDetailed: kept {kept.Count}/{ItemDetailed.Items.Count} items, dropped {dropped} entries for sectors missing in game data");
+        ItemDetailed.Items = kept;
     }
 
     #region MessagePackCreation

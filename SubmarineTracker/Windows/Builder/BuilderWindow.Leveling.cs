@@ -55,7 +55,7 @@ public partial class BuilderWindow
     {
         LevelingAllowedPopupOptions = new ExcelSheetSelector<SubmarineExploration>.ExcelSheetPopupOptions
         {
-            FormatRow = e => $"{MapToThreeLetter(e.RowId, true)} - {NumToLetter(e.RowId, true)}. {UpperCaseStr(e.Destination)} (Rank {e.RankReq})",
+            FormatRow = e => $"{MapToThreeLetter(e.RowId, true)} - {NumToLetter(e.RowId, true)}. {e.DisplayName()} (Rank {e.RankReq})",
             FilteredSheet = Sheets.ExplorationSheet.Where(r => r is { RankReq: > 0, StartingPoint: false }).Where(r => !AllowedSectors.Contains(r.RowId))
         };
     }
@@ -248,7 +248,7 @@ public partial class BuilderWindow
                     foreach (var s in AllowedSectors.ToArray().OrderBy(s => s))
                     {
                         var sector = Sheets.ExplorationSheet.GetRow(s);
-                        if (ImGui.Selectable($"{MapToThreeLetter(sector.RowId, true)} - {NumToLetter(sector.RowId, true)}. {UpperCaseStr(sector.Destination)}"))
+                        if (ImGui.Selectable($"{MapToThreeLetter(sector.RowId, true)} - {NumToLetter(sector.RowId, true)}. {sector.DisplayName()}"))
                         {
                             AllowedChanged = true;
                             AllowedSectors.Remove(sector.RowId);

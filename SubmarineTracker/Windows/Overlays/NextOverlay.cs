@@ -30,7 +30,7 @@ public class NextOverlay : Window, IDisposable
 
         Plugin = plugin;
 
-        UnlockPath = Unlocks.FindUnlockPath(Unlocks.SectorToUnlock.Last(s => s.Value.Sector != SectorType.UnknownUnlock).Key);
+        UnlockPath = Unlocks.FindUnlockPath(Unlocks.LastSectorInGame());
         UnlockPath.Reverse();
     }
 
@@ -73,6 +73,10 @@ public class NextOverlay : Window, IDisposable
             }
 
             if (!NextSector.HasValue || Voyage.FindMapFromSector((uint)NextSector.Value.UnlockedFrom.Sector) != agent->MapId)
+                return;
+
+            // 目標在遊戲資料裡是空列（沒有名字）就不顯示，也不拿它做自動必經。
+            if (!Unlocks.SectorExistsInGame(NextSector.Value.Sector))
                 return;
 
             IsOpen = true;
@@ -127,12 +131,12 @@ public class NextOverlay : Window, IDisposable
         if (Unlocks.SectorToUnlock.TryGetValue((uint)nextSector.UnlockedFrom.Sector, out var previousSector))
             isMap = previousSector.Map;
 
-        var unlockText = $"{Language.NextOverlayTextNextSector} {NumToLetter(nextUnlock.RowId, true)}. {UpperCaseStr(nextUnlock.Destination)}";
-        var visitText = $"{Language.NextOverlayTextVisit} {NumToLetter(unlockedFrom.RowId, true)}. {UpperCaseStr(unlockedFrom.Destination)}";
+        var unlockText = $"{Language.NextOverlayTextNextSector} {NumToLetter(nextUnlock.RowId, true)}. {nextUnlock.DisplayName()}";
+        var visitText = $"{Language.NextOverlayTextVisit} {NumToLetter(unlockedFrom.RowId, true)}. {unlockedFrom.DisplayName()}";
         if (isMap)
         {
             unlockText = $"{Language.NextOverlayTextNextMap} {MapToShort(nextUnlock.RowId, true)}";
-            visitText = $"{Language.NextOverlayTextVisit} {NumToLetter(unlockedFrom.RowId, true)}. {UpperCaseStr(unlockedFrom.Destination)}";
+            visitText = $"{Language.NextOverlayTextVisit} {NumToLetter(unlockedFrom.RowId, true)}. {unlockedFrom.DisplayName()}";
         }
 
         var avail = ImGui.GetWindowSize().X;

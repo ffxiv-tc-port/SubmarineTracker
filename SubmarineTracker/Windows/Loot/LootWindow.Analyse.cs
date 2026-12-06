@@ -19,7 +19,7 @@ public partial class LootWindow
         SelectedSector = Sheets.ExplorationSheet.GetRow(1);
         Options = new ExcelSheetSelector<SubmarineExploration>.ExcelSheetPopupOptions
         {
-            FormatRow = e => $"{MapToThreeLetter(e.RowId, true)} - {NumToLetter(e.RowId, true)}. {UpperCaseStr(e.Destination)} (Rank {e.RankReq})",
+            FormatRow = e => $"{MapToThreeLetter(e.RowId, true)} - {NumToLetter(e.RowId, true)}. {e.DisplayName()} (Rank {e.RankReq})",
             FilteredSheet = Sheets.ExplorationSheet.Where(r => r.RankReq > 0)
         };
     }
@@ -60,7 +60,7 @@ public partial class LootWindow
             return;
         }
 
-        Helper.TextColored(ImGuiColors.ParsedOrange, $"{Language.LootTabTextSearched} {MapToThreeLetter(SelectedSector.RowId, true)}{NumToLetter(SelectedSector.RowId, true)}. {UpperCaseStr(SelectedSector.Destination)}");
+        Helper.TextColored(ImGuiColors.ParsedOrange, $"{Language.LootTabTextSearched} {MapToThreeLetter(SelectedSector.RowId, true)}{NumToLetter(SelectedSector.RowId, true)}. {SelectedSector.DisplayName()}");
         if (!LootCache.TryGetValue(SelectedSector.RowId, out var history))
         {
             Helper.TextColored(ImGuiColors.ParsedOrange, Language.LootTabWarningNothingFound);

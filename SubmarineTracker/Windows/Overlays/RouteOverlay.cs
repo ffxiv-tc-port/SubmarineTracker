@@ -182,7 +182,7 @@ public class RouteOverlay : Window, IDisposable
                 if (BestRoute.Path.Length != 0)
                 {
                     foreach (var location in BestRoute.PathPretty)
-                        ImGui.TextUnformatted($"{NumToLetter(location.RowId - startPoint)}. {UpperCaseStr(location.Destination)}");
+                        ImGui.TextUnformatted($"{NumToLetter(location.RowId - startPoint)}. {location.DisplayName()}");
 
                     Plugin.BuilderWindow.CurrentBuild.UpdateOptimized(BestRoute);
                 }
@@ -251,7 +251,7 @@ public class RouteOverlay : Window, IDisposable
             ExcelSheetSelector<SubmarineExploration>.FilteredSearchSheet = null!;
             Plugin.BuilderWindow.ExplorationPopupOptions = new()
             {
-                FormatRow = e => $"{NumToLetter(e.RowId - startPoint)}. {UpperCaseStr(e.Destination)} ({Language.TermsRank} {e.RankReq})",
+                FormatRow = e => $"{NumToLetter(e.RowId - startPoint)}. {e.DisplayName()} ({Language.TermsRank} {e.RankReq})",
                 FilteredSheet = Sheets.ExplorationSheet.Where(r => r.Map.RowId == Plugin.BuilderWindow.CurrentBuild.MapRowId && fcSub.UnlockedSectors.GetValueOrDefault(r.RowId) && r.RankReq <= Plugin.BuilderWindow.CurrentBuild.Rank)
             };
         }
@@ -266,7 +266,7 @@ public class RouteOverlay : Window, IDisposable
             if (listBox.Success)
             {
                 foreach (var p in MustInclude.ToArray())
-                    if (ImGui.Selectable($"{NumToLetter(p.RowId - startPoint)}. {UpperCaseStr(p.Destination)}"))
+                    if (ImGui.Selectable($"{NumToLetter(p.RowId - startPoint)}. {p.DisplayName()}"))
                         changed |= MustInclude.Remove(p);
             }
         }
