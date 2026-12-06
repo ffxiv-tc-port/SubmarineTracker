@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using Dalamud.IoC;
 using Dalamud.Plugin;
@@ -260,6 +261,10 @@ public class Plugin : IDalamudPlugin
 
     private unsafe void FrameworkUpdate(IFramework _)
     {
+        var knownFCs = Interlocked.Exchange(ref DatabaseCache.PendingOrderCheck, null);
+        if (knownFCs != null)
+            EnsureFCOrderSafety(knownFCs);
+
         // Reload stale data
         if (DatabaseCache.NewData)
         {
@@ -478,10 +483,16 @@ public class Plugin : IDalamudPlugin
         }
     }
 
+    /// <summary>不隱藏、且目前公會快取裡有資料的公會，依使用者排的順序。</summary>
     public static IEnumerable<ulong> GetFCOrderWithoutHidden()
     {
-        return Configuration.ManagedFCs.Where(status => !status.Hidden).Select(status => status.Id);
+        var known = DatabaseCache.GetFreeCompanies();
+        return Configuration.ManagedFCs.Where(status => !status.Hidden && known.ContainsKey(status.Id)).Select(status => status.Id);
     }
+
+    /// <summary>公會選單用的名稱；快取裡暫時沒有這個公會時顯示「未知」，不擲。</summary>
+    public string GetFCNameOrUnknown(ulong id)
+        => DatabaseCache.TryGetFC(id, out var fc) ? NameConverter.GetName(fc) : Language.TermsUnknown;
 
     /// <summary>
     /// 公會在管理清單裡被標成隱藏時為真；不在清單裡算沒隱藏。每幀可呼叫、不配置。
@@ -511,10 +522,10 @@ public class Plugin : IDalamudPlugin
             Configuration.Save();
     }
 
-    public static void EnsureFCOrderSafety()
+    // 只在框架執行緒、拿一次完整且非空的公會讀取結果呼叫（見 DatabaseCache.PendingOrderCheck）。
+    private static void EnsureFCOrderSafety(Dictionary<ulong, FreeCompany> knownFCs)
     {
         var notSafe = false;
-        var knownFCs = DatabaseCache.GetFreeCompanies();
         foreach (var status in Configuration.ManagedFCs.ToArray())
         {
             if (!knownFCs.ContainsKey(status.Id))

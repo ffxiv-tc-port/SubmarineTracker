@@ -474,7 +474,10 @@ public class Database : IDisposable
         return new SubmarineReader(reader).ToArray();
     }
 
-    internal FreeCompany[] GetFreeCompanies()
+    internal FreeCompany[] GetFreeCompanies() => GetFreeCompanies(out _);
+
+    /// <param name="skipped">讀不懂而略過的列數；不是 0 時這份結果不完整。</param>
+    internal FreeCompany[] GetFreeCompanies(out int skipped)
     {
         using var conn = OpenReadConnection();
         using var cmd = conn.CreateCommand();
@@ -483,7 +486,10 @@ public class Database : IDisposable
         cmd.CommandTimeout = 120;
 
         using var reader = cmd.ExecuteReader();
-        return new FCReader(reader).ToArray();
+        var fcReader = new FCReader(reader);
+        var result = fcReader.ToArray();
+        skipped = fcReader.Skipped;
+        return result;
     }
 
     internal long GetCounter(string counter)
@@ -648,6 +654,8 @@ internal class SubmarineReader(DbDataReader reader) : IEnumerable<Submarine>
 
 internal class FCReader(DbDataReader reader) : IEnumerable<FreeCompany>
 {
+    public int Skipped { get; private set; }
+
     public IEnumerator<FreeCompany> GetEnumerator()
     {
         while (reader.Read())
@@ -669,6 +677,7 @@ internal class FCReader(DbDataReader reader) : IEnumerable<FreeCompany>
             catch (Exception ex)
             {
                 Plugin.Log.Error(ex, "Unable to read FC entry from database");
+                Skipped++;
                 continue;
             }
 

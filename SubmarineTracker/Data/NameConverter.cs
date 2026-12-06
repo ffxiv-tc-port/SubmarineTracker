@@ -1,4 +1,5 @@
-﻿using SubmarineTracker.Resources;
+﻿using System.Globalization;
+using SubmarineTracker.Resources;
 
 namespace SubmarineTracker.Data;
 
@@ -56,11 +57,21 @@ public class NameConverter
             NameOptions.FullName => $"{fc.CharacterName}@{fc.World}",
             NameOptions.OnlyTag => $"{fc.Tag}",
             NameOptions.OnlyName => $"{fc.CharacterName}",
-            NameOptions.Initials => $"{fc.CharacterName.Split(" ")[0][0]}. {fc.CharacterName.Split(" ")[1][0]}.@{fc.World}",
-            NameOptions.OnlyInitials => $"{fc.CharacterName.Split(" ")[0][0]}. {fc.CharacterName.Split(" ")[1][0]}.",
+            NameOptions.Initials => $"{ToInitials(fc.CharacterName)}@{fc.World}",
+            NameOptions.OnlyInitials => ToInitials(fc.CharacterName),
             NameOptions.Anon => Utils.GenerateHashedName($"{fc.CharacterName}{fc.Tag}@{fc.World}"),
             _ => Language.TermUnknown
         };
+    }
+
+    // 台服角色名只有一段（不可含空格）：不足兩段時取第一個文字元素。每幀路徑上，不能擲。
+    private static string ToInitials(string characterName)
+    {
+        var parts = characterName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 2)
+            return $"{parts[0][0]}. {parts[1][0]}.";
+
+        return parts.Length == 1 ? $"{StringInfo.GetNextTextElement(parts[0])}." : "?";
     }
 }
 

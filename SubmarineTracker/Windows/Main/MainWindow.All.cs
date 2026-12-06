@@ -37,7 +37,8 @@ public partial class MainWindow
 
         foreach (var id in Plugin.GetFCOrderWithoutHidden())
         {
-            var fc = Plugin.DatabaseCache.GetFreeCompanies()[id];
+            if (!Plugin.DatabaseCache.GetFreeCompanies().TryGetValue(id, out var fc))
+                continue;
 
             ImGui.TableNextColumn();
             Helper.TextColored(ImGuiColors.DalamudViolet, $"{Plugin.NameConverter.GetName(fc)}:");

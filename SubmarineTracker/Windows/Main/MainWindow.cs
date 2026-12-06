@@ -40,7 +40,6 @@ public partial class MainWindow : Window, IDisposable
         {
             if (subContent.Success)
             {
-                Plugin.EnsureFCOrderSafety();
                 var style = ImGui.GetStyle();
 
                 var width = 0.0f;
@@ -80,12 +79,15 @@ public partial class MainWindow : Window, IDisposable
                         var fcs = Plugin.DatabaseCache.GetFreeCompanies();
                         foreach (var key in Plugin.GetFCOrderWithoutHidden())
                         {
-                            var fcSubs = Plugin.DatabaseCache.GetSubmarines(fcs[key].FreeCompanyId);
+                            if (!fcs.TryGetValue(key, out var fcEntry))
+                                continue;
+
+                            var fcSubs = Plugin.DatabaseCache.GetSubmarines(fcEntry.FreeCompanyId);
                             if (fcSubs.Length == 0)
                                 continue;
 
                             using var buttonColor = ImRaii.PushColor(ImGuiCol.Button, ImGuiColors.ParsedPink, current == key);
-                            if (ImGui.Button($"{Plugin.NameConverter.GetName(fcs[key])}##{key}", new Vector2(width, 0)))
+                            if (ImGui.Button($"{Plugin.NameConverter.GetName(fcEntry)}##{key}", new Vector2(width, 0)))
                                 CurrentSelection = key;
                         }
                     }

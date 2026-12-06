@@ -143,9 +143,8 @@ public partial class HelpyWindow
 
     private void FCSelection()
     {
-        Plugin.EnsureFCOrderSafety();
         var existingFCs = Plugin.Configuration.ManagedFCs
-                                .Select(status => $"{Plugin.NameConverter.GetName(Plugin.DatabaseCache.GetFreeCompanies()[status.Id])}##{status.Id}")
+                                .Select(status => $"{Plugin.GetFCNameOrUnknown(status.Id)}##{status.Id}")
                                 .ToArray();
 
         ImGui.AlignTextToFramePadding();

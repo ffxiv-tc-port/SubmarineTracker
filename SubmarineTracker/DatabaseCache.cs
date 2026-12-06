@@ -36,6 +36,13 @@ public class DatabaseCache : IDisposable
     private ChangeToken? FCReadAt;
 
     public bool NewData;
+
+    /// <summary>
+    /// 一次完整（沒有略過任何列）且非空的公會讀取結果，等框架執行緒拿去清理公會順序；用 Interlocked.Exchange 取走。
+    /// 讀取失敗或不完整時不放，免得把暫時讀不到的公會從順序與隱藏設定裡刪掉。
+    /// </summary>
+    public Dictionary<ulong, FreeCompany>? PendingOrderCheck;
+
     public bool FCNeedsRefresh;
     public bool SubsNeedRefresh;
 
@@ -276,7 +283,7 @@ public class DatabaseCache : IDisposable
     {
         try
         {
-            var result = Database.GetFreeCompanies().ToDictionary(f => f.FreeCompanyId, f => f);
+            var result = Database.GetFreeCompanies(out var skipped).ToDictionary(f => f.FreeCompanyId, f => f);
 
             // Reload FC order if needed
             NewData = result.Count != FreeCompanies.Count;
@@ -287,6 +294,9 @@ public class DatabaseCache : IDisposable
                 FreeCompanies = result;
                 FCReadAt = token;
             }
+
+            if (skipped == 0 && result.Count != 0)
+                Interlocked.Exchange(ref PendingOrderCheck, result);
         }
         catch (Exception ex)
         {

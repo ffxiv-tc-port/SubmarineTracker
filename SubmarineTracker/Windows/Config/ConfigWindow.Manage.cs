@@ -36,7 +36,6 @@ public partial class ConfigWindow
 
             ImGui.TableHeadersRow();
 
-            Plugin.EnsureFCOrderSafety();
             if (Plugin.Configuration.ManagedFCs.Count == 0)
                 return;
 
@@ -49,7 +48,10 @@ public partial class ConfigWindow
             foreach (var ((id, hidden), idx) in Plugin.Configuration.ManagedFCs.WithIndex())
             {
                 ImGui.TableNextColumn();
-                ImGui.TextUnformatted(Plugin.NameConverter.GetCombinedName(Plugin.DatabaseCache.GetFreeCompanies()[id]));
+                if (Plugin.DatabaseCache.TryGetFC(id, out var managedFC))
+                    ImGui.TextUnformatted(Plugin.NameConverter.GetCombinedName(managedFC));
+                else
+                    ImGui.TextDisabled(Language.TermsUnknown);
 
                 ImGui.TableNextColumn();
                 if (Helper.Button($"##{id}Up", FontAwesomeIcon.ArrowUp, firstFC.Id == id))

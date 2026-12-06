@@ -153,8 +153,8 @@ public class ReturnOverlay : Window, IDisposable
         if (!mainHeader)
             return;
 
-        Plugin.EnsureFCOrderSafety();
-        var fcList = Plugin.GetFCOrderWithoutHidden().Select(id => (Plugin.DatabaseCache.GetFreeCompanies()[id], Plugin.DatabaseCache.GetSubmarines(id))).Where(tuple => tuple.Item2.Length != 0);
+        var knownFCs = Plugin.DatabaseCache.GetFreeCompanies();
+        var fcList = Plugin.GetFCOrderWithoutHidden().Where(knownFCs.ContainsKey).Select(id => (knownFCs[id], Plugin.DatabaseCache.GetSubmarines(id))).Where(tuple => tuple.Item2.Length != 0);
         if (Plugin.Configuration.OverlaySortReverse)
             fcList = fcList.OrderByDescending(tuple => tuple.Item2.Min(s => s.Return));
         else if (Plugin.Configuration.OverlaySort)

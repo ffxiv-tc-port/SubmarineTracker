@@ -42,9 +42,8 @@ public partial class LootWindow
         var longText = Language.LootTabCustomCollection;
         var length = ImGui.CalcTextSize(longText).X + (10.0f * ImGuiHelpers.GlobalScale);
 
-        Plugin.EnsureFCOrderSafety();
         var existingFCs = Plugin.Configuration.ManagedFCs
-                                        .Select(status => $"{Plugin.NameConverter.GetName(Plugin.DatabaseCache.GetFreeCompanies()[status.Id])}##{status.Id}")
+                                        .Select(status => $"{Plugin.GetFCNameOrUnknown(status.Id)}##{status.Id}")
                                         .Prepend(Language.TermsNotHidden)
                                         .Prepend(Language.TermsAll)
                                         .ToArray();

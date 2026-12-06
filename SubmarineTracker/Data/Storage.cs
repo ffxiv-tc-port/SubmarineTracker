@@ -1,5 +1,6 @@
 ﻿using FFXIVClientStructs.FFXIV.Client.Game;
 using Lumina.Excel.Sheets;
+using SubmarineTracker.Resources;
 
 namespace SubmarineTracker.Data;
 
@@ -27,7 +28,15 @@ public static class Storage
             foreach (var item in possibleItems.Select(e => e.GetItem()))
             {
                 var count = Plugin.AllaganToolsConsumer.GetCount(item.RowId, key);
-                if (count != 0 && count != uint.MaxValue)
+                if (count == uint.MaxValue)
+                {
+                    // 第一次失敗就中止這一輪、聊天欄只報一次；留一半的快取比沒有更容易看錯。
+                    StorageCache.Clear();
+                    Plugin.ChatGui.PrintError(Utils.ErrorMessage(Language.StorageInventoryToolsNotResponding));
+                    return;
+                }
+
+                if (count != 0)
                     StorageCache[key].Add(item.RowId, new CachedItem(item, count));
             }
         }
