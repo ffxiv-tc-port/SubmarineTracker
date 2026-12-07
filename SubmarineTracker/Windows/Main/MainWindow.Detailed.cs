@@ -8,7 +8,7 @@ public partial class MainWindow
 {
     private static void DetailedSub(Submarine sub)
     {
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         using var indent = ImRaii.PushIndent(10.0f);
         using var table = ImRaii.Table($"##submarineOverview##{sub.Name}", 2);
@@ -127,7 +127,7 @@ public partial class MainWindow
         ImGui.TableNextRow();
 
         ImGui.TableNextColumn();
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
 
         ImGui.TableNextRow();
     }

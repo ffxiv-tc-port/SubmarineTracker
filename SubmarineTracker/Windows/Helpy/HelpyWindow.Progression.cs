@@ -51,10 +51,10 @@ public partial class HelpyWindow
 
         LastFC = fcSub;
         var mod = new Box.Modifier();
-        mod.Padding(10 * ImGuiHelpers.GlobalScale);
+        mod.Padding(UiScale.Px(10));
         mod.BorderColor(ImGui.GetColorU32(ImGui.ColorConvertFloat4ToU32(ImGuiColors.DalamudGrey)));
 
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         BoxList.RenderList(unlockPath, mod, 2f, PathBoxRenderer);
     }
 
@@ -73,10 +73,10 @@ public partial class HelpyWindow
 
         LastFC = fcSub;
         var mod = new Box.Modifier();
-        mod.Padding(10 * ImGuiHelpers.GlobalScale);
+        mod.Padding(UiScale.Px(10));
         mod.BorderColor(ImGui.GetColorU32(ImGui.ColorConvertFloat4ToU32(ImGuiColors.DalamudGrey)));
 
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         BoxList.RenderList(UnlockPath, mod, 2f, PathBoxRenderer);
     }
 
@@ -86,17 +86,17 @@ public partial class HelpyWindow
         if (!tabItem.Success)
             return;
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.HelpyTabInfoSectorUnlock);
         ImGui.TextWrapped(Language.HelpyTabInfoSectorUnlockText);
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.HelpyTabInfoMapUnlock);
         ImGui.TextWrapped(Language.HelpyTabInfoMapUnlockText);
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         var spacing = ImGui.CalcTextSize("Violet").X + 20.0f;
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.HelpyTabInfoColors);
@@ -132,7 +132,7 @@ public partial class HelpyWindow
         LastFC.ExploredSectors.TryGetValue(point, out var hasExplored);
         var color = hasUnlocked ? hasExplored ? ImGuiColors.HealerGreen : ImGuiColors.DalamudViolet : ImGuiColors.DalamudRed;
 
-        using var child = ImRaii.Child($"##{point}", new Vector2(150.0f * ImGuiHelpers.GlobalScale, textHeight));
+        using var child = ImRaii.Child($"##{point}", new Vector2(UiScale.Px(150.0f), textHeight));
         if (!child.Success)
             return;
 

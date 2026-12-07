@@ -32,14 +32,14 @@ public partial class LootWindow
             return;
         }
 
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
 
         var wip = Language.TermsWiP;
         ImGui.SetCursorPosX((ImGui.GetWindowWidth() - ImGui.CalcTextSize(wip).X) * 0.5f);
         Helper.TextColored(ImGuiColors.DalamudOrange, wip);
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         ImGui.Separator();
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         var changed = false;
         ImGui.Checkbox(Language.LootTabCheckboxExportAll, ref ExportAll);
@@ -57,13 +57,13 @@ public partial class LootWindow
         changed |= ImGui.Checkbox(Language.LootTabCheckboxExcludeDate, ref Plugin.Configuration.ExportExcludeDate);
         changed |= ImGui.Checkbox(Language.LootTabCheckboxExcludeHash, ref Plugin.Configuration.ExportExcludeHash);
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.LootTabEntryFromToDateSelection);
         DateWidget.DatePickerWithInput("FromDate", 1, ref ExportMinString, ref ExportMinDate, Format);
         DateWidget.DatePickerWithInput("ToDate", 2, ref ExportMaxString, ref ExportMaxDate, Format, true);
 
-        ImGui.SameLine(0, 3.0f * ImGuiHelpers.GlobalScale);
+        ImGui.SameLine(0, UiScale.Px(3.0f));
 
         if (ImGuiComponents.IconButton(FontAwesomeIcon.Recycle))
             ExportReset();
@@ -71,11 +71,11 @@ public partial class LootWindow
         if (DateWidget.Validate(ExportMinimalDate, ref ExportMinDate, ref ExportMaxDate))
             ExportRefresh();
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.LootTabEntryOutputFolder);
         changed |= ImGui.InputText("##OutputPathInput", ref Plugin.Configuration.ExportOutputPath, 255);
-        ImGui.SameLine(0, 3.0f * ImGuiHelpers.GlobalScale);
+        ImGui.SameLine(0, UiScale.Px(3.0f));
         if (ImGuiComponents.IconButton(FontAwesomeIcon.FolderClosed))
             ImGui.OpenPopup("OutputPathDialog");
 
@@ -94,7 +94,7 @@ public partial class LootWindow
             }
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.LootTabEntryExport);
         if (ImGui.Button(Language.LootTabButtonFile))

@@ -9,11 +9,6 @@ public partial class HelpyWindow : Window, IDisposable
 
     public HelpyWindow(Plugin plugin) : base($"{Language.WindowNameHelpy}##SubmarineTracker")
     {
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = new Vector2(720, 520),
-            MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
-        };
 
         Plugin = plugin;
         RespectCloseHotkey = !Plugin.Configuration.PreventEscapeClosing;
@@ -22,6 +17,12 @@ public partial class HelpyWindow : Window, IDisposable
     }
 
     public void Dispose() { }
+
+    public override void PreDraw()
+    {
+        SizeConstraints = UiScale.MinWindowSize(720, 520);
+        base.PreDraw();
+    }
 
     public override void Draw()
     {
@@ -41,7 +42,7 @@ public partial class HelpyWindow : Window, IDisposable
         }
 
         ImGui.Separator();
-        ImGuiHelpers.ScaledDummy(Helper.SeparatorPadding);
+        ImGui.Dummy(new Vector2(Helper.GetSeparatorPaddingHeight));
 
         using var bottomChild = ImRaii.Child("BottomBar", Vector2.Zero, false, 0);
         if (!bottomChild.Success)

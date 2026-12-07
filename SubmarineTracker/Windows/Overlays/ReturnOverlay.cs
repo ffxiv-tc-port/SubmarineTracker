@@ -24,11 +24,6 @@ public class ReturnOverlay : Window, IDisposable
 
     public ReturnOverlay(Plugin plugin) : base("Submarines: 0|0###submarineOverlay")
     {
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = new Vector2(300, 140),
-            MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
-        };
 
         RespectCloseHotkey = false;
         DisableWindowSounds = true;
@@ -90,6 +85,7 @@ public class ReturnOverlay : Window, IDisposable
 
     public override void PreDraw()
     {
+        SizeConstraints = UiScale.MinWindowSize(300, 140);
         base.PreDraw();
 
         var returnText = "";

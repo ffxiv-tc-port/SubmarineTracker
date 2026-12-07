@@ -20,7 +20,7 @@ public partial class BuilderWindow
         if (!tabItem.Success)
             return;
 
-        using var child = ImRaii.Child("SubSelector", new Vector2(0, -(170 * ImGuiHelpers.GlobalScale)));
+        using var child = ImRaii.Child("SubSelector", new Vector2(0, -(UiScale.Px(170))));
         if (!child.Success)
             return;
 
@@ -45,7 +45,7 @@ public partial class BuilderWindow
                 CurrentBuild.OriginalSub = 0;
 
             var windowWidth = ImGui.GetWindowWidth() / 2;
-            ImGui.SetNextItemWidth(windowWidth - (5.0f * ImGuiHelpers.GlobalScale));
+            ImGui.SetNextItemWidth(windowWidth - (UiScale.Px(5.0f)));
             ImGui.Combo("##existingSubs", ref CurrentBuild.OriginalSub, existingSubs);
 
             // Calculate first so rank can be changed afterwards
@@ -56,7 +56,7 @@ public partial class BuilderWindow
             }
 
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(windowWidth - (3.0f * ImGuiHelpers.GlobalScale));
+            ImGui.SetNextItemWidth(windowWidth - (UiScale.Px(3.0f)));
             ImGui.SliderInt("##SliderRank", ref CurrentBuild.Rank, 1, (int) Sheets.LastRank, $"{Language.TermsRank} %d");
         }
         else
@@ -67,7 +67,7 @@ public partial class BuilderWindow
                 Helper.Tooltip(Language.BuilderBuildTooltipAutomaticSelection);
         }
 
-        ImGuiHelpers.ScaledDummy(5);
+        ImGui.Dummy(UiScale.Px(5, 5));
 
         using (var table = ImRaii.Table("##submarinePartSelection", 5, ImGuiTableFlags.BordersInnerH))
         {

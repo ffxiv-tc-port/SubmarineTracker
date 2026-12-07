@@ -63,7 +63,7 @@ public static class ExcelSheetSelector<T> where T : struct, IExcelRow<T>
         if (close)
             return false;
 
-        ImGui.SetNextWindowSize(options.Size ?? new Vector2(0, 250 * ImGuiHelpers.GlobalScale));
+        ImGui.SetNextWindowSize(options.Size ?? new Vector2(0, UiScale.Px(250)));
         using var popup = ImRaii.ContextPopupItem(id, options.PopupFlags);
         if (!popup.Success)
             return false;

@@ -81,7 +81,7 @@ public class UnlockOverlay : Window, IDisposable
             if (PossibleUnlocks.Count == 0)
                 return;
 
-            Size = OriginalSize with { Y = (OriginalSize.Y * PossibleUnlocks.Count) + 50.0f };
+            Size = UiScale.WindowPx(OriginalSize.X, (OriginalSize.Y * PossibleUnlocks.Count) + 50.0f);
             IsOpen = true;
         }
         catch
@@ -126,9 +126,9 @@ public class UnlockOverlay : Window, IDisposable
             ImGui.SetCursorPosX((avail - textWidth2) * 0.5f);
             Helper.TextColored(ImGuiColors.HealerGreen, visitText);
 
-            ImGuiHelpers.ScaledDummy(5.0f);
+            ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
             ImGui.Separator();
-            ImGuiHelpers.ScaledDummy(5.0f);
+            ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
         }
 
         if (PossibleUnlocks.Count == 0)

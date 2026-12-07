@@ -18,7 +18,7 @@ public partial class ConfigWindow
 
         FCManagingTable();
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         CharacterManagingTable();
     }

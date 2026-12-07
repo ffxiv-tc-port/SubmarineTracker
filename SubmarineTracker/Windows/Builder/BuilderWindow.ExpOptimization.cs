@@ -37,13 +37,13 @@ public partial class BuilderWindow
         if (!tabItem.Success)
             return;
 
-        using var child = ImRaii.Child("ExpSelector", new Vector2(0, -(170 * ImGuiHelpers.GlobalScale)));
+        using var child = ImRaii.Child("ExpSelector", new Vector2(0, -(UiScale.Px(170))));
         if (!child.Success)
             return;
 
         var fcSub = Plugin.DatabaseCache.GetFreeCompanies().GetValueOrDefault(Plugin.GetFCId, FakeFC);
 
-        using (var pathChild = ImRaii.Child("BestPath", new Vector2(0, 170 * ImGuiHelpers.GlobalScale)))
+        using (var pathChild = ImRaii.Child("BestPath", new Vector2(0, UiScale.Px(170))))
         {
             if (pathChild.Success)
             {
@@ -249,7 +249,7 @@ public partial class BuilderWindow
                 var listHeight = ImGui.GetTextLineHeight() * 6.5f; // 5 items max, we give padding space for 6.5
                 using (ImRaii.Disabled(MustInclude.Count >= 5))
                 using (ImRaii.PushFont(UiBuilder.IconFont))
-                    ImGui.Button(FontAwesomeIcon.Plus.ToIconString(), new Vector2(30.0f * ImGuiHelpers.GlobalScale, listHeight));
+                    ImGui.Button(FontAwesomeIcon.Plus.ToIconString(), new Vector2(UiScale.Px(30.0f), listHeight));
 
                 // Reset to refresh the internal state
                 if (LastSeenMap != CurrentBuild.Map || LastSeenRank != CurrentBuild.Rank)

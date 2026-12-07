@@ -30,7 +30,7 @@ public partial class LootWindow
         if (!tabItem.Success)
             return;
 
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
 
         var wip = Language.TermsWiP;
         var width = ImGui.GetWindowWidth();
@@ -38,9 +38,9 @@ public partial class LootWindow
 
         ImGui.SetCursorPosX((width - textWidth) * 0.5f);
         Helper.TextColored(ImGuiColors.DalamudOrange, wip);
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         ImGui.Separator();
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         if (LootCache.Count == 0)
         {
@@ -95,7 +95,7 @@ public partial class LootWindow
         var doubleDips = history.Sum(ll => ll.ValidAdditional ? 1 : 0);
         Helper.TextColored(ImGuiColors.HealerGreen, Language.LootTabAnalyseHits.Format($"{sectorHits:N0}"));
         Helper.TextColored(ImGuiColors.HealerGreen, Language.LootTabAnalyseDD.Format($"{doubleDips:N0}", $"{(double) doubleDips / sectorHits * 100.0:F2}"));
-        using (var table = ImRaii.Table("##AnalyseStats", 4, 0, new Vector2(300 * ImGuiHelpers.GlobalScale, 0)))
+        using (var table = ImRaii.Table("##AnalyseStats", 4, 0, new Vector2(UiScale.Px(300), 0)))
         {
             if (table.Success)
             {
@@ -125,7 +125,7 @@ public partial class LootWindow
             }
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         var percentageDict = new Dictionary<uint, uint>();
         foreach (var result in history)

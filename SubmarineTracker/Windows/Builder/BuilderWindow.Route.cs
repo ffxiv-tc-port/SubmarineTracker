@@ -16,7 +16,7 @@ public partial class BuilderWindow
         if (!tabItem.Success)
             return;
 
-        using var child = ImRaii.Child("SubSelector", new Vector2(0, -(170 * ImGuiHelpers.GlobalScale)));
+        using var child = ImRaii.Child("SubSelector", new Vector2(0, -(UiScale.Px(170))));
         if (!child.Success)
             return;
 
@@ -157,8 +157,8 @@ public partial class BuilderWindow
 
         ImGui.AlignTextToFramePadding();
         Helper.TextColored(ImGuiColors.HealerGreen, Language.BuilderTabRouteCommon);
-        ImGui.SameLine(0, 20.0f * ImGuiHelpers.GlobalScale);
-        ImGui.SetNextItemWidth(240.0f * ImGuiHelpers.GlobalScale);
+        ImGui.SameLine(0, UiScale.Px(20.0f));
+        ImGui.SetNextItemWidth(UiScale.Px(240.0f));
         using var combo = ImRaii.Combo("##CommonRouteSelection", names[CommonSelection]);
         if (!combo.Success)
             return;

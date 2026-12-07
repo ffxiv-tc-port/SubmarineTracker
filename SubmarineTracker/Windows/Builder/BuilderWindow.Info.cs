@@ -10,17 +10,17 @@ public partial class BuilderWindow
         if (!tabItem.Success)
             return false;
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.BuilderTabInfoHowCalculated);
         ImGui.TextWrapped(Language.BuilderTabTextHowCalculated);
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.BuilderTabInfoBestExp);
         ImGui.TextWrapped(Language.BuilderTabTextBestExp);
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         var spacing = ImGui.CalcTextSize("Optimal").X + 20.0f;
 
@@ -41,7 +41,7 @@ public partial class BuilderWindow
         ImGui.SameLine(spacing);
         ImGui.TextUnformatted(Language.BuilderTabTextFavor);
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.HelpyTabInfoColors);
         ImGui.TextUnformatted(Language.ColorsWhite);
@@ -60,7 +60,7 @@ public partial class BuilderWindow
         ImGui.SameLine(spacing);
         ImGui.TextUnformatted(Language.BuilderTabInfoRedText);
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, $"{Language.TermsRoute}:");
         Helper.TextColored(ImGuiColors.DalamudViolet,Language.ColorsViolet);

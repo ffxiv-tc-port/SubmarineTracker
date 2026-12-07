@@ -37,10 +37,10 @@ public partial class LootWindow
         var fcSelection = FcSelection;
         var currentProfile = CurrentProfileId;
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         var longText = Language.LootTabCustomCollection;
-        var length = ImGui.CalcTextSize(longText).X + (10.0f * ImGuiHelpers.GlobalScale);
+        var length = ImGui.CalcTextSize(longText).X + (UiScale.Px(10.0f));
 
         var existingFCs = Plugin.Configuration.ManagedFCs
                                         .Select(status => $"{Plugin.GetFCNameOrUnknown(status.Id)}##{status.Id}")
@@ -63,9 +63,9 @@ public partial class LootWindow
         ImGui.SameLine(length);
         Helper.DrawComboWithArrows("##ProfileSelector", ref CurrentProfileId, ref combo, 1);
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
         ImGui.Separator();
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         if (fcSelection != FcSelection || currentProfile != CurrentProfileId)
             LastRefreshTime = 0;
@@ -134,7 +134,7 @@ public partial class LootWindow
         ImGui.TextWrapped(Language.LootTabCustomRewardAmount.Format(limit, NumVoyages, NumSubs));
         ImGui.TextWrapped(Language.LootTabCustomMoneyMade.Format(moneyMade));
 
-        ImGuiHelpers.ScaledDummy(3.0f);
+        ImGui.Dummy(UiScale.Px(3.0f, 3.0f));
 
         if (ImGui.CollapsingHeader(Language.TermsOptions))
         {
@@ -198,7 +198,7 @@ public partial class LootWindow
             }
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         ContentHeight = ImGui.GetCursorPos().Y - pos.Y;
     }

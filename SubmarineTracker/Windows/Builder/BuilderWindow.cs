@@ -17,11 +17,6 @@ public partial class BuilderWindow : Window, IDisposable
 
     public BuilderWindow(Plugin plugin) : base($"{Language.WindowNameBuilder}##SubmarineTracker")
     {
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = new Vector2(470, 750),
-            MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
-        };
 
         Plugin = plugin;
         RespectCloseHotkey = !Plugin.Configuration.PreventEscapeClosing;
@@ -32,6 +27,12 @@ public partial class BuilderWindow : Window, IDisposable
     public void Dispose()
     {
         StopLevelingThread();
+    }
+
+    public override void PreDraw()
+    {
+        SizeConstraints = UiScale.MinWindowSize(470, 750);
+        base.PreDraw();
     }
 
     public override void Draw()
@@ -70,7 +71,7 @@ public partial class BuilderWindow : Window, IDisposable
         }
 
         ImGui.Separator();
-        ImGuiHelpers.ScaledDummy(Helper.SeparatorPadding);
+        ImGui.Dummy(new Vector2(Helper.GetSeparatorPaddingHeight));
 
         using (var child = ImRaii.Child("BottomBar", Vector2.Zero, false))
         {
@@ -118,7 +119,7 @@ public partial class BuilderWindow : Window, IDisposable
 
     private bool SaveBuild()
     {
-        ImGui.SetNextWindowSize(new Vector2(200 * ImGuiHelpers.GlobalScale, 90 * ImGuiHelpers.GlobalScale));
+        ImGui.SetNextWindowSize(new Vector2(UiScale.Px(200), UiScale.Px(90)));
         using var context = ImRaii.ContextPopupItem("##savePopup", ImGuiPopupFlags.None);
         if (!context.Success)
             return false;
@@ -128,10 +129,10 @@ public partial class BuilderWindow : Window, IDisposable
             return false;
 
         var ret = false;
-        ImGuiHelpers.ScaledDummy(3.0f);
-        ImGui.SetNextItemWidth(180 * ImGuiHelpers.GlobalScale);
+        ImGui.Dummy(UiScale.Px(3.0f, 3.0f));
+        ImGui.SetNextItemWidth(UiScale.Px(180));
         ImGui.InputTextWithHint("##SavePopupName", Language.TermsName, ref CurrentInput, 128, ImGuiInputTextFlags.AutoSelectAll);
-        ImGuiHelpers.ScaledDummy(3.0f);
+        ImGui.Dummy(UiScale.Px(3.0f, 3.0f));
 
         if (ImGui.Button(Language.BuilderWindowButtonSaveBuild))
         {
@@ -169,7 +170,7 @@ public partial class BuilderWindow : Window, IDisposable
 
     private bool LoadBuild()
     {
-        ImGui.SetNextWindowSize(new Vector2(0, 250 * ImGuiHelpers.GlobalScale));
+        ImGui.SetNextWindowSize(new Vector2(0, UiScale.Px(250)));
         using var context = ImRaii.ContextPopupItem("##LoadPopup", ImGuiPopupFlags.None);
         if (!context.Success)
             return false;
@@ -183,9 +184,9 @@ public partial class BuilderWindow : Window, IDisposable
         }
 
         // set width + padding
-        ImGui.Dummy(new Vector2(longest + (30.0f * ImGuiHelpers.GlobalScale), 0));
+        ImGui.Dummy(new Vector2(longest + (UiScale.Px(30.0f)), 0));
 
-        ImGuiHelpers.ScaledDummy(3.0f);
+        ImGui.Dummy(UiScale.Px(3.0f, 3.0f));
         Helper.TextColored(ImGuiColors.ParsedOrange, Language.BuilderWindowTipLoading);
 
         using var indent = ImRaii.PushIndent(5.0f);

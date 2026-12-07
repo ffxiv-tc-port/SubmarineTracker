@@ -7,7 +7,7 @@ namespace SubmarineTracker.Windows;
 public static class Helper
 {
     public const float SeparatorPadding = 1.0f;
-    public static float GetSeparatorPaddingHeight => SeparatorPadding * ImGuiHelpers.GlobalScale;
+    public static float GetSeparatorPaddingHeight => UiScale.Px(SeparatorPadding);
 
     private static PopupMenu SettingsMenu = null!;
 
@@ -91,7 +91,7 @@ public static class Helper
 
     public static void NoData()
     {
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         WrappedError(Language.ErrorNoData);
     }
 
@@ -119,7 +119,7 @@ public static class Helper
     {
         using var pushedColor = ImRaii.PushColor(ImGuiCol.Text, color ?? Vector4.Zero, color.HasValue);
 
-        indent *= ImGuiHelpers.GlobalScale;
+        indent = UiScale.Px(indent);
         ImGui.SameLine(((ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(text).X) * 0.5f) + indent);
         ImGui.TextUnformatted(text);
     }
@@ -128,7 +128,7 @@ public static class Helper
     {
         var avail = ImGui.GetContentRegionAvail().X;
 
-        ImGui.SameLine(avail - (33.0f * ImGuiHelpers.GlobalScale));
+        ImGui.SameLine(avail - (UiScale.Px(33.0f)));
         ImGuiComponents.IconButton(FontAwesomeIcon.Cog);
         SettingsMenu.Draw();
     }
@@ -295,7 +295,7 @@ public static class Helper
         TextColored(textColor, text);
 
         ImGui.Separator();
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
     }
 
     public static void ClippedCombo<T>(string label, ref int selected, T[] items, Func<T, string> toString)

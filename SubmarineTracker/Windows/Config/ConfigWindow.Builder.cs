@@ -12,7 +12,7 @@ public partial class ConfigWindow
         if (!tabItem.Success)
             return;
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
         var changed = false;
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryOptions);
@@ -41,7 +41,7 @@ public partial class ConfigWindow
             }
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntrySavedBuilds);
         using var table = ImRaii.Table("##DeleteBuildsTable", 2);

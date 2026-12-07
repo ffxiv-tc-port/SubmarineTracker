@@ -55,9 +55,9 @@ public class PopupMenu
     {
         public void DrawPopup()
         {
-            ImGuiHelpers.ScaledDummy(1.0f);
+            ImGui.Dummy(UiScale.Px(1.0f, 1.0f));
             ImGui.Separator();
-            ImGuiHelpers.ScaledDummy(1.0f);
+            ImGui.Dummy(UiScale.Px(1.0f, 1.0f));
         }
     }
 

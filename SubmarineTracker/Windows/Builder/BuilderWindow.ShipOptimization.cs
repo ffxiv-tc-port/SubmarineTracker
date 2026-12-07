@@ -248,14 +248,14 @@ public partial class BuilderWindow
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.BuilderShipHeaderRoute);
         SelectedRoute();
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         var hasRoute = CurrentBuild.Sectors.Count > 0;
         if (!hasRoute || IgnoreBreakpoints)
         {
             if (ImGui.CollapsingHeader(Language.TermsStats))
             {
-                var textWidth = ImGui.CalcTextSize("Surveillance:").X + (15.0f * ImGuiHelpers.GlobalScale);
+                var textWidth = ImGui.CalcTextSize("Surveillance:").X + (UiScale.Px(15.0f));
                 var sliderWidth = ImGui.GetWindowWidth() / 3;
 
                 ImGui.TextUnformatted($"{Language.TermsSurveillance}:");
@@ -311,7 +311,7 @@ public partial class BuilderWindow
                 }
             }
 
-            ImGuiHelpers.ScaledDummy(10.0f);
+            ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         }
         else
         {
@@ -350,13 +350,13 @@ public partial class BuilderWindow
             ImGui.SameLine();
             ImGui.Checkbox(Language.BuilderShipCheckboxModded, ref Target.NoModded);
 
-            ImGuiHelpers.ScaledDummy(10.0f);
+            ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         }
 
         var filteredBuilds = GetFilteredBuilds();
         if (filteredBuilds.Length == 0)
         {
-            ImGuiHelpers.ScaledDummy(20.0f);
+            ImGui.Dummy(UiScale.Px(20.0f, 20.0f));
 
             var text = Language.BuilderShipCalculationNothingFound;
 

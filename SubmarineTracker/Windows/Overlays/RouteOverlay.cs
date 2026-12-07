@@ -66,6 +66,7 @@ public class RouteOverlay : Window, IDisposable
                 return;
             }
 
+            Size = UiScale.WindowPx(300, Plugin.Configuration.DurationLimit != DurationLimit.Custom ? 330 : 350);
             Position = new Vector2(addonPtr.X - (Size!.Value.X * ImGuiHelpers.GlobalScale), addonPtr.Y + 5);
             PositionCondition = ImGuiCond.Always;
 
@@ -87,7 +88,6 @@ public class RouteOverlay : Window, IDisposable
                 Plugin.BuilderWindow.CurrentBuild.ChangeMap(agent->MapId - 1);
             }
 
-            Size = Plugin.Configuration.DurationLimit != DurationLimit.Custom ? new Vector2(300, 330) : new Vector2(300, 350);
             IsOpen = true;
         }
         catch
@@ -243,7 +243,7 @@ public class RouteOverlay : Window, IDisposable
         using (ImRaii.Disabled(MustInclude.Count >= 5))
         using (ImRaii.PushFont(UiBuilder.IconFont))
         {
-            ImGui.Button(FontAwesomeIcon.Plus.ToIconString(), new Vector2(30.0f * ImGuiHelpers.GlobalScale, listHeight));
+            ImGui.Button(FontAwesomeIcon.Plus.ToIconString(), new Vector2(UiScale.Px(30.0f), listHeight));
         }
 
         if (Plugin.BuilderWindow.ExplorationPopupOptions == null)

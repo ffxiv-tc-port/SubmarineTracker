@@ -17,7 +17,7 @@ public partial class BuilderWindow
         if (!tabItem.Success)
             return false;
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         var width = ImGui.GetContentRegionAvail().X / 3;
         ImGui.AlignTextToFramePadding();
@@ -36,7 +36,7 @@ public partial class BuilderWindow
         if (ExcelSheetSelector<Item>.ExcelSheetPopup("BuilderSearchAddPopup", out var row, SearchPopupOptions))
             CurrentSearchSelection = row;
 
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
 
         if (CurrentSearchSelection == 0)
         {

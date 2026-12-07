@@ -81,7 +81,7 @@ public partial class LootWindow
         Helper.ClippedCombo("##voyageSelection", ref SelectedVoyage, lootHistory, entry => $"{entry[0].Date}");
         Helper.DrawArrows(ref SelectedVoyage, lootHistory.Length, 2);
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         var loot = lootHistory[SelectedVoyage];
         var stats = loot[0];
@@ -90,7 +90,7 @@ public partial class LootWindow
         else
             Helper.TextColored(ImGuiColors.ParsedOrange, Language.LootTabHistoryLegacyData);
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         foreach (var detailedLoot in loot)
         {

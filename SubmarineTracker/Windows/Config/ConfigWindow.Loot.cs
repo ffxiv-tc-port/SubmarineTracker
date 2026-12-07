@@ -31,12 +31,12 @@ public partial class ConfigWindow
 
         var changed = false;
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryOptions);
         using (ImRaii.PushIndent(10.0f))
             changed |= ImGui.Checkbox(Language.ConfigTabCheckboxLegacy, ref Plugin.Configuration.ExcludeLegacy);
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryCollections);
         var combo = Plugin.Configuration.CustomLootProfiles.Keys.ToArray();
         Helper.DrawComboWithArrows("##CollectionSelector", ref CurrentCollectionId, ref combo);
@@ -84,7 +84,7 @@ public partial class ConfigWindow
             }
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryCollectionItems);
         Helper.Button(FontAwesomeIcon.Plus, new Vector2(ImGui.GetContentRegionAvail().X / 3, 0));

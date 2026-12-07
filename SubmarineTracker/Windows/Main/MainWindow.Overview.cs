@@ -25,7 +25,7 @@ public partial class MainWindow
 
                 if (Plugin.AllaganToolsConsumer.IsAvailable)
                 {
-                    ImGuiHelpers.ScaledDummy(5.0f);
+                    ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
                     // build cache if needed
                     Storage.BuildStorageCache();
@@ -48,7 +48,7 @@ public partial class MainWindow
                 {
                     using var indent = ImRaii.PushIndent(10.0f);
 
-                    ImGuiHelpers.ScaledDummy(10.0f);
+                    ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
                     Helper.TextColored(ImGuiColors.HealerGreen, Plugin.NameConverter.GetJustSub(sub));
                     Helper.TextColored(ImGuiColors.TankBlue, $"{Language.TermsRank} {sub.Rank}");
                     ImGui.SameLine(secondRow);
@@ -113,7 +113,7 @@ public partial class MainWindow
         if (!lootTab.Success)
             return;
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         using var lootChild = ImRaii.Child("##lootOverview");
         if (!lootChild.Success)
@@ -142,7 +142,7 @@ public partial class MainWindow
             if (!mapTab.Success)
                 continue;
 
-            ImGuiHelpers.ScaledDummy(10.0f);
+            ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
             var endCursorPositionLeft = ImGui.GetCursorPos();
             var endCursorPositionRight = ImGui.GetCursorPos();
             var cursorPosition = ImGui.GetCursorPos();
@@ -163,7 +163,7 @@ public partial class MainWindow
                 }
 
                 ImGui.TextUnformatted(Voyage.SectorToName(sector));
-                ImGuiHelpers.ScaledDummy(5.0f);
+                ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
                 foreach (var (item, count) in loot)
                 {
@@ -184,7 +184,7 @@ public partial class MainWindow
                     ImGui.TextUnformatted($"{count}");
                 }
 
-                ImGuiHelpers.ScaledDummy(10.0f);
+                ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
 
                 if (idx % 2 == 0)
                     endCursorPositionLeft = ImGui.GetCursorPos();

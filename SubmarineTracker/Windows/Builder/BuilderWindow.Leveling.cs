@@ -68,13 +68,13 @@ public partial class BuilderWindow
 
         var avail = ImGui.GetContentRegionAvail().X;
         var width = avail / 2;
-        var longText = ImGui.CalcTextSize(Language.BuilderLevelingButtonStopCalculate).X + (20.0f * ImGuiHelpers.GlobalScale);
+        var longText = ImGui.CalcTextSize(Language.BuilderLevelingButtonStopCalculate).X + (UiScale.Px(20.0f));
 
         Helper.TextColored(ImGuiColors.HealerGreen, $"{Language.TermsBuild}: {(!IgnoreBuild ? $"{CurrentBuild} ({Language.TermsRank} {CurrentBuild.Rank})" : $"{Language.TermsAll}")}");
         ImGui.SetNextItemWidth(width);
         ImGui.SliderInt("##targetRank", ref TargetRank, 15, (int)Sheets.LastRank, $"{Language.TermsTargetRank} %d");
         ImGuiComponents.HelpMarker(Language.BuilderLevelingTooltipTarget);
-        ImGui.SameLine(0, 20.0f * ImGuiHelpers.GlobalScale);
+        ImGui.SameLine(0, UiScale.Px(20.0f));
         if (ImGui.Button(Language.BuilderLevelingButtonCalculate, new Vector2(longText, 0)))
         {
             CancelSource.Cancel();
@@ -98,7 +98,7 @@ public partial class BuilderWindow
         ImGui.SetNextItemWidth(width);
         ImGui.SliderInt("##swapAfter", ref SwapAfter, 1, 10, $"{Language.TermsSwapAfter} %d");
         ImGuiComponents.HelpMarker(Language.BuilderLevelingTooltipSwap);
-        ImGui.SameLine(0, 20.0f * ImGuiHelpers.GlobalScale);
+        ImGui.SameLine(0, UiScale.Px(20.0f));
         if (ImGui.Button(Language.BuilderLevelingButtonStopCalculate, new Vector2(longText, 0)))
         {
             CancelSource.Cancel();
@@ -127,7 +127,7 @@ public partial class BuilderWindow
             Helper.WrappedError(Language.BuilderLevelingErrorNoBuilds);
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         width = avail / 3;
         Helper.TextColored(ImGuiColors.DalamudViolet, $"{Language.TermsOptions}:");
@@ -227,7 +227,7 @@ public partial class BuilderWindow
 
             var listHeight = ImGui.GetTextLineHeight() * 6.5f; // 5 items max, we give padding space for 6.5
             using (ImRaii.PushFont(UiBuilder.IconFont))
-                ImGui.Button(FontAwesomeIcon.Plus.ToIconString(), new Vector2(30.0f * ImGuiHelpers.GlobalScale, listHeight));
+                ImGui.Button(FontAwesomeIcon.Plus.ToIconString(), new Vector2(UiScale.Px(30.0f), listHeight));
 
             if (ExcelSheetSelector<SubmarineExploration>.ExcelSheetPopup("LevelingAllowedSectorsAddPopup", out var row, LevelingAllowedPopupOptions))
             {
@@ -258,14 +258,14 @@ public partial class BuilderWindow
             }
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         if (LastCalc.Count != 0)
         {
             var lastIdx = LastCalc.Last().Key;
             var modifier = new Box.Modifier
             {
-                FPadding = new Vector4(7 * ImGuiHelpers.GlobalScale),
+                FPadding = new Vector4(UiScale.Px(7)),
                 FBorderColor = ImGui.GetColorU32(ImGui.ColorConvertFloat4ToU32(ImGuiColors.DalamudGrey))
             };
 
@@ -280,7 +280,7 @@ public partial class BuilderWindow
                     ImGui.TextUnformatted($"{Language.BuilderLevelingResultTotal} {LastCalc.Values.Sum(x => x.RouteExp):N0} ({Language.BuilderLevelingResultLeftover} {LastCalc[lastIdx].Leftover:N0})");
                 });
 
-                ImGui.SameLine(0, 30.0f * ImGuiHelpers.GlobalScale);
+                ImGui.SameLine(0, UiScale.Px(30.0f));
 
                 Box.SimpleBox(modifier, () =>
                 {
@@ -292,7 +292,7 @@ public partial class BuilderWindow
                 });
             }
 
-            ImGuiHelpers.ScaledDummy(5.0f);
+            ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
             if (ImGui.CollapsingHeader(Language.BuilderLevelingResultVoyageList, ImGuiTreeNodeFlags.Framed))
             {

@@ -19,7 +19,7 @@ public partial class BuilderWindow
         var changed = false;
 
         Helper.TextWrapped(Language.BuilderAvailablePartsInfo);
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         if (ImGui.Button(Language.BuilderAvailablePartsButtonAll))
         {
@@ -54,7 +54,7 @@ public partial class BuilderWindow
             changed = true;
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
         using (var table = ImRaii.Table("##availablePartsTable", PartPoolColumns.Length, ImGuiTableFlags.Borders | ImGuiTableFlags.SizingStretchSame))
         {
             if (table.Success)

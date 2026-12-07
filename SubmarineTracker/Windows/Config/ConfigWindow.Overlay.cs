@@ -12,7 +12,7 @@ public partial class ConfigWindow
             return;
 
         var changed = false;
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryBehavior);
         using (ImRaii.PushIndent(10.0f))
@@ -28,7 +28,7 @@ public partial class ConfigWindow
         }
 
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryGeneral);
         using (ImRaii.PushIndent(10.0f))
@@ -56,10 +56,10 @@ public partial class ConfigWindow
             changed |= ImGui.Checkbox(Language.ConfigTabCheckboxNoHidden, ref Plugin.Configuration.OverlayNoHidden);
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryColors);
-        var spacing = 150 * ImGuiHelpers.GlobalScale;
+        var spacing = UiScale.Px(150);
         using (ImRaii.PushIndent(10.0f))
         {
             changed |= Helper.ColorPickerWithReset(Language.ConfigTabColorsAllDone, ref Plugin.Configuration.OverlayAllDone, Helper.CustomFullyDone, spacing);
@@ -67,7 +67,7 @@ public partial class ConfigWindow
             changed |= Helper.ColorPickerWithReset(Language.ConfigTabColorsNoneDone, ref Plugin.Configuration.OverlayNoneDone, Helper.CustomOnRoute, spacing);
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryWindow);
         using (ImRaii.PushIndent(10.0f))

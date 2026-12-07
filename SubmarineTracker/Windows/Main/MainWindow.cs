@@ -16,18 +16,19 @@ public partial class MainWindow : Window, IDisposable
         Plugin = plugin;
         RespectCloseHotkey = !Plugin.Configuration.PreventEscapeClosing;
 
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = new Vector2(800, 550),
-            MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
-        };
     }
 
     public void Dispose() { }
 
+    public override void PreDraw()
+    {
+        SizeConstraints = UiScale.MinWindowSize(800, 550);
+        base.PreDraw();
+    }
+
     public override void Draw()
     {
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         if (Plugin.DatabaseCache.GetSubmarines().Length == 0)
         {
@@ -56,7 +57,7 @@ public partial class MainWindow : Window, IDisposable
 
                 ImGui.Columns(2, "columns", true);
                 if (!Plugin.Configuration.UserResize)
-                    ImGui.SetColumnWidth(0, width + (20 * ImGuiHelpers.GlobalScale));
+                    ImGui.SetColumnWidth(0, width + (UiScale.Px(20)));
                 else
                     width = ImGui.GetContentRegionAvail().X;
 
@@ -102,7 +103,7 @@ public partial class MainWindow : Window, IDisposable
         }
 
         ImGui.Separator();
-        ImGuiHelpers.ScaledDummy(Helper.SeparatorPadding);
+        ImGui.Dummy(new Vector2(Helper.GetSeparatorPaddingHeight));
 
         using var bottomBar = ImRaii.Child("BottomBar", Vector2.Zero, false, 0);
         if (bottomBar.Success)

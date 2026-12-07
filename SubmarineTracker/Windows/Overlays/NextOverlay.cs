@@ -54,6 +54,7 @@ public class NextOverlay : Window, IDisposable
             if (addonPtr == nint.Zero)
                 return;
 
+            Size = UiScale.WindowPx(300, 60);
             Position = new Vector2(addonPtr.X + 5, addonPtr.Y - (Size!.Value.Y * ImGuiHelpers.GlobalScale));
             PositionCondition = ImGuiCond.Always;
 

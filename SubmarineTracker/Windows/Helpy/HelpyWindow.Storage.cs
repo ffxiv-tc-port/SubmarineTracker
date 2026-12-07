@@ -13,7 +13,7 @@ public partial class HelpyWindow
         if (!tabItem.Success)
             return;
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
         if (!Plugin.AllaganToolsConsumer.IsAvailable)
         {
             Helper.TextColored(ImGuiColors.ParsedOrange, Language.HelpyTabWarningAllaganTools);
@@ -56,7 +56,7 @@ public partial class HelpyWindow
                 ImGui.TableNextRow();
             }
 
-            ImGuiHelpers.ScaledDummy(10.0f);
+            ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         }
     }
 }
