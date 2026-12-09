@@ -1,5 +1,6 @@
 using SubmarineTracker.Data;
 using SubmarineTracker.Resources;
+using TcUiKit;
 
 namespace SubmarineTracker.Windows.Builder;
 
@@ -18,7 +19,6 @@ public partial class BuilderWindow
         var parts = PartPool.Sanitize(config);
         var changed = false;
 
-        Helper.TextWrapped(Language.BuilderAvailablePartsInfo);
         ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         if (ImGui.Button(Language.BuilderAvailablePartsButtonAll))
@@ -52,6 +52,12 @@ public partial class BuilderWindow
                     parts[PartPool.PartId(set, slot) - 1] = false;
             }
             changed = true;
+        }
+
+        if (TcUi.InfoMarker())
+        {
+            using var tip = TcUi.BeginTooltip();
+            ImGui.TextUnformatted(Language.BuilderAvailablePartsInfo);
         }
 
         ImGui.Dummy(UiScale.Px(5.0f, 5.0f));

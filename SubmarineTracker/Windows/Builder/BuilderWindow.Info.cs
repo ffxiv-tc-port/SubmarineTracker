@@ -1,4 +1,5 @@
 using SubmarineTracker.Resources;
+using TcUiKit;
 
 namespace SubmarineTracker.Windows.Builder;
 
@@ -13,12 +14,20 @@ public partial class BuilderWindow
         ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.BuilderTabInfoHowCalculated);
-        ImGui.TextWrapped(Language.BuilderTabTextHowCalculated);
+        if (TcUi.InfoMarker())
+        {
+            using var tip = TcUi.BeginTooltip();
+            ImGui.TextUnformatted(Language.BuilderTabTextHowCalculated);
+        }
 
         ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.BuilderTabInfoBestExp);
-        ImGui.TextWrapped(Language.BuilderTabTextBestExp);
+        if (TcUi.InfoMarker())
+        {
+            using var tip = TcUi.BeginTooltip();
+            ImGui.TextUnformatted(Language.BuilderTabTextBestExp);
+        }
 
         ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
