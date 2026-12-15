@@ -16,7 +16,7 @@ public partial class BuilderWindow
         if (!tabItem.Success)
             return;
 
-        using var child = ImRaii.Child("SubSelector", new Vector2(0, -(170 * ImGuiHelpers.GlobalScale)));
+        using var child = ImRaii.Child("SubSelector", new Vector2(0, -(UiScale.Px(170))));
         if (!child.Success)
             return;
 
@@ -33,7 +33,11 @@ public partial class BuilderWindow
                                  .Where(r => !CurrentBuild.Sectors.Contains(r.RowId))
                                  .ToList();
 
+        ImGui.AlignTextToFramePadding();
         Helper.TextColored(ImGuiColors.HealerGreen, $"{Language.TermsSectors} {CurrentBuild.Sectors.Count} / 5");
+        ImGui.SameLine();
+        Helper.DrawPointPlanCopyButton("##RouteTabPointPlan", CurrentBuild.Sectors);
+
         var startPoint = Voyage.FindStartFromMap(CurrentBuild.MapRowId).RowId;
 
         var height = ImGui.GetTextLineHeight() * 6.5f; // 5 items max, we give padding space for 6.5
@@ -42,7 +46,7 @@ public partial class BuilderWindow
             if (listBox.Success)
             {
                 foreach (var location in Voyage.ToExplorationArray(CurrentBuild.Sectors))
-                    if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {UpperCaseStr(location.Destination)}"))
+                    if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {location.DisplayName()}"))
                         CurrentBuild.Sectors.Remove(location.RowId);
             }
         }
@@ -62,19 +66,19 @@ public partial class BuilderWindow
                     {
                         if (unlocked && explored)
                         {
-                            if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {UpperCaseStr(location.Destination)}"))
+                            if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {location.DisplayName()}"))
                                 CurrentBuild.Sectors.Add(location.RowId);
                         }
                         else if (unlocked)
                         {
                             using (ImRaii.PushColor(ImGuiCol.Text, ImGuiColors.DalamudViolet))
-                                if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {UpperCaseStr(location.Destination)}"))
+                                if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {location.DisplayName()}"))
                                     CurrentBuild.Sectors.Add(location.RowId);
                         }
                         else
                         {
                             using (ImRaii.PushColor(ImGuiCol.Text, ImGuiColors.DalamudRed))
-                                if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {UpperCaseStr(location.Destination)}"))
+                                if (ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {location.DisplayName()}"))
                                     CurrentBuild.Sectors.Add(location.RowId);
 
                             unlockTooltip = true;
@@ -83,7 +87,7 @@ public partial class BuilderWindow
                     else
                     {
                         using (ImRaii.PushColor(ImGuiCol.Text, ImGuiColors.DPSRed))
-                            ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {UpperCaseStr(location.Destination)}");
+                            ImGui.Selectable($"{NumToLetter(location.RowId - startPoint)}. {location.DisplayName()}");
                     }
 
                     if (ImGui.IsItemHovered())
@@ -123,11 +127,15 @@ public partial class BuilderWindow
 
         if (unlockedFrom.Sector != SectorType.UnknownUnlock)
         {
-            if (unlockedFrom.Sector != SectorType.Begin)
+            if (unlockedFrom.Sector != SectorType.Begin && !Unlocks.SectorExistsInGame((uint)unlockedFrom.Sector))
+            {
+                Helper.TextColored(ImGuiColors.DalamudRed, Language.TermsUnknown);
+            }
+            else if (unlockedFrom.Sector != SectorType.Begin)
             {
                 var unlockPoint = Sheets.ExplorationSheet.GetRow((uint)unlockedFrom.Sector);
                 var mapPoint = Voyage.FindVoyageStart(unlockPoint.RowId);
-                Helper.TextColored(otherUnlocked ? ImGuiColors.HealerGreen : ImGuiColors.DalamudRed, $"{NumToLetter((uint)unlockedFrom.Sector - mapPoint)}. {UpperCaseStr(unlockPoint.Destination)}");
+                Helper.TextColored(otherUnlocked ? ImGuiColors.HealerGreen : ImGuiColors.DalamudRed, $"{NumToLetter((uint)unlockedFrom.Sector - mapPoint)}. {unlockPoint.DisplayName()}");
 
                 if (unlockedFrom.Sub)
                     Helper.TextColored(ImGuiColors.TankBlue, Language.BuilderWindowTooltipUnlocksSlot);
@@ -145,17 +153,17 @@ public partial class BuilderWindow
 
     private void CommonRoutes()
     {
-        var names = Voyage.Common.Keys.Prepend("None").ToArray();
+        var names = Voyage.Common.Keys.Prepend(Language.TermsNone).ToArray();
 
         ImGui.AlignTextToFramePadding();
         Helper.TextColored(ImGuiColors.HealerGreen, Language.BuilderTabRouteCommon);
-        ImGui.SameLine(0, 20.0f * ImGuiHelpers.GlobalScale);
-        ImGui.SetNextItemWidth(200.0f * ImGuiHelpers.GlobalScale);
+        ImGui.SameLine(0, UiScale.Px(20.0f));
+        ImGui.SetNextItemWidth(UiScale.Px(240.0f));
         using var combo = ImRaii.Combo("##CommonRouteSelection", names[CommonSelection]);
         if (!combo.Success)
             return;
 
-        if (ImGui.Selectable("None"))
+        if (ImGui.Selectable(Language.TermsNone))
         {
             CommonSelection = 0;
             CurrentBuild.NotOptimized();
@@ -163,6 +171,10 @@ public partial class BuilderWindow
 
         foreach (var ((name, route), idx) in Voyage.Common.Select((val, i) => (val, i)))
         {
+            Helper.DrawPointPlanCopyButton($"##CommonRoutePointPlan{idx}", route.Route);
+            ImGui.SameLine();
+
+            ImGui.AlignTextToFramePadding();
             if (ImGui.Selectable(name))
             {
                 CurrentBuild.ChangeMap(route.Map);

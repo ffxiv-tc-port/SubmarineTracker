@@ -21,12 +21,12 @@ public partial class MainWindow
         extraText += "]";
 
         var itemSpacing = ImGui.GetStyle().ItemSpacing.X;
-        var indentWidth = 10.0f * ImGuiHelpers.GlobalScale;
+        var indentWidth = UiScale.Px(10.0f);
         var secondRowWidth = ImGui.CalcTextSize(numberText).X + itemSpacing + ImGui.CalcTextSize(rankText).X + itemSpacing;
         var thirdRowWidth = ImGui.CalcTextSize(identifierText).X + itemSpacing;
         var extraTextWidth =  ImGui.CalcTextSize(extraText).X;
 
-        var numberOfRows = (int)(ImGui.GetContentRegionAvail().X / (indentWidth + secondRowWidth + thirdRowWidth + extraTextWidth + 20.0f * ImGuiHelpers.GlobalScale));
+        var numberOfRows = (int)(ImGui.GetContentRegionAvail().X / (indentWidth + secondRowWidth + thirdRowWidth + extraTextWidth + UiScale.Px(20.0f)));
 
         // Ensure that atleast 1 column is requested
         numberOfRows = Math.Max(1, numberOfRows);
@@ -35,14 +35,12 @@ public partial class MainWindow
         if (!allTable.Success)
             return;
 
-        foreach (var id in Plugin.GetFCOrderWithoutHidden())
+        foreach (var fc in Plugin.GetFCOrderWithoutHidden())
         {
-            var fc = Plugin.DatabaseCache.GetFreeCompanies()[id];
-
             ImGui.TableNextColumn();
             Helper.TextColored(ImGuiColors.DalamudViolet, $"{Plugin.NameConverter.GetName(fc)}:");
 
-            foreach (var (sub, idx) in Plugin.DatabaseCache.GetSubmarines(id).WithIndex())
+            foreach (var (sub, idx) in Plugin.DatabaseCache.GetSubmarines(fc.FreeCompanyId).WithIndex())
             {
                 using var indent = ImRaii.PushIndent(10.0f);
                 var begin = ImGui.GetCursorScreenPos();
@@ -89,7 +87,7 @@ public partial class MainWindow
                 }
             }
 
-            ImGuiHelpers.ScaledDummy(5.0f);
+            ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
         }
     }
 }

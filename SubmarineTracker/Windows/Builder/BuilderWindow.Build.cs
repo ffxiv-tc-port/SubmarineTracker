@@ -20,7 +20,7 @@ public partial class BuilderWindow
         if (!tabItem.Success)
             return;
 
-        using var child = ImRaii.Child("SubSelector", new Vector2(0, -(170 * ImGuiHelpers.GlobalScale)));
+        using var child = ImRaii.Child("SubSelector", new Vector2(0, -(UiScale.Px(170))));
         if (!child.Success)
             return;
 
@@ -28,34 +28,33 @@ public partial class BuilderWindow
         {
             var customTerm = Language.TermsCustom;
 
-            Plugin.EnsureFCOrderSafety();
-            var existingSubs = Plugin.GetFCOrderWithoutHidden().SelectMany(id =>
-            {
-                var (fc, subs) = Plugin.DatabaseCache.GetFcAndSubs(id);
-                return subs.Select(s => Plugin.NameConverter.GetSubIdentifier(s, fc));
-            }).ToArray();
+            // 下拉選單與選中後取值共用這一份清單；GetFCId 回 0 或查不到目前公會＝不篩。
+            var listed = Plugin.GetFCOrderWithoutHidden()
+                               .SelectMany(fc => Plugin.DatabaseCache.GetSubmarines(fc.FreeCompanyId).Select(s => (Sub: s, Fc: fc)))
+                               .ToArray();
 
             var fcId = Plugin.GetFCId;
-            if (Plugin.Configuration.ShowOnlyCurrentFC && Plugin.DatabaseCache.GetFreeCompanies().TryGetValue(Plugin.PlayerState.ContentId, out var fcSub))
-                existingSubs = Plugin.DatabaseCache.GetSubmarines(fcId).Select(s => Plugin.NameConverter.GetSubIdentifier(s, fcSub)).ToArray();
+            if (Plugin.Configuration.ShowOnlyCurrentFC && Plugin.DatabaseCache.GetFreeCompanies().TryGetValue(fcId, out var fcSub))
+                listed = Plugin.DatabaseCache.GetSubmarines(fcId).Select(s => (Sub: s, Fc: fcSub)).ToArray();
 
-            existingSubs = existingSubs.Prepend(customTerm).ToArray();
-            if (existingSubs.Length < CurrentBuild.OriginalSub)
+            var existingSubs = listed.Select(t => Plugin.NameConverter.GetSubIdentifier(t.Sub, t.Fc)).Prepend(customTerm).ToArray();
+            // OriginalSub 是含「自定義」在內的選單位置，有效範圍 0～Length-1；清單變短後超出範圍就退回「自定義」。
+            if (existingSubs.Length <= CurrentBuild.OriginalSub)
                 CurrentBuild.OriginalSub = 0;
 
             var windowWidth = ImGui.GetWindowWidth() / 2;
-            ImGui.SetNextItemWidth(windowWidth - (5.0f * ImGuiHelpers.GlobalScale));
+            ImGui.SetNextItemWidth(windowWidth - (UiScale.Px(5.0f)));
             ImGui.Combo("##existingSubs", ref CurrentBuild.OriginalSub, existingSubs);
 
             // Calculate first so rank can be changed afterwards
             if (CurrentBuild.OriginalSub != 0)
             {
-                CurrentSubmarine = Plugin.GetFCOrderWithoutHidden().SelectMany(id => Plugin.DatabaseCache.GetSubmarines(id)).ToArray()[CurrentBuild.OriginalSub - 1]; // Prepend custom is not a valid sub
+                CurrentSubmarine = listed[CurrentBuild.OriginalSub - 1].Sub; // Prepend custom is not a valid sub
                 CurrentBuild.UpdateBuild(CurrentSubmarine);
             }
 
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(windowWidth - (3.0f * ImGuiHelpers.GlobalScale));
+            ImGui.SetNextItemWidth(windowWidth - (UiScale.Px(3.0f)));
             ImGui.SliderInt("##SliderRank", ref CurrentBuild.Rank, 1, (int) Sheets.LastRank, $"{Language.TermsRank} %d");
         }
         else
@@ -66,7 +65,7 @@ public partial class BuilderWindow
                 Helper.Tooltip(Language.BuilderBuildTooltipAutomaticSelection);
         }
 
-        ImGuiHelpers.ScaledDummy(5);
+        ImGui.Dummy(UiScale.Px(5, 5));
 
         using (var table = ImRaii.Table("##submarinePartSelection", 5, ImGuiTableFlags.BordersInnerH))
         {

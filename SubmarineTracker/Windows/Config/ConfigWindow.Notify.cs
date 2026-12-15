@@ -1,6 +1,7 @@
 ﻿using System.Text.RegularExpressions;
 using Dalamud.Interface;
 using Dalamud.Interface.Components;
+using SubmarineTracker.Data;
 using SubmarineTracker.Resources;
 
 namespace SubmarineTracker.Windows.Config;
@@ -21,7 +22,7 @@ public partial class ConfigWindow
             return;
 
         var changed = false;
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryNotifications);
         using (ImRaii.PushIndent(10.0f))
@@ -29,6 +30,12 @@ public partial class ConfigWindow
 
         }
         changed |= ImGui.Checkbox(Language.ConfigTabCheckboxReturningSub, ref Plugin.Configuration.NotifyForReturns);
+        if (Plugin.Configuration.NotifyForReturns)
+        {
+            using var indent = ImRaii.PushIndent(10.0f);
+            changed |= ImGui.Checkbox(Language.ConfigTabCheckboxTrayNotification, ref Plugin.Configuration.TrayNotification);
+            ImGuiComponents.HelpMarker(Language.ConfigTabTooltipTrayNotification);
+        }
         changed |= ImGui.Checkbox(Language.ConfigTabCheckboxNeededRepair, ref Plugin.Configuration.NotifyForRepairs);
         if (Plugin.Configuration.NotifyForRepairs)
         {
@@ -43,7 +50,7 @@ public partial class ConfigWindow
             changed |= ImGui.Checkbox(Language.ConfigTabCheckboxShowStorageStartup, ref Plugin.Configuration.ShowStorageAtStartup);
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryWebhook);
         using (ImRaii.PushIndent(10.0f))
@@ -53,34 +60,8 @@ public partial class ConfigWindow
             changed |= ImGui.Checkbox(Language.ConfigTabCheckboxSendReturn, ref Plugin.Configuration.WebhookReturn);
             ImGuiComponents.HelpMarker(Language.ConfigTabTooltipSendReturn);
 
-            changed |= ImGui.Checkbox(Language.ConfigTabCheckboxOfflineMode, ref Plugin.Configuration.WebhookOfflineMode);
-            using (ImRaii.PushColor(ImGuiCol.Header, ImGuiColors.ParsedPurple))
-            {
-                if (ImGui.CollapsingHeader(Language.ConfigTabHeaderOfflineLabel))
-                {
-                    using var indent = ImRaii.PushIndent(5.0f);
-                    Helper.TextWrapped(Language.ConfigTabOfflineModeText1);
-
-                    ImGuiHelpers.ScaledDummy(5.0f);
-
-                    Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabOfflineModeText2);
-                    Helper.BulletText(Language.ConfigTabOfflineModeText3);
-                    Helper.BulletText(Language.ConfigTabOfflineModeText4);
-                    Helper.BulletText(Language.ConfigTabOfflineModeText5);
-                    Helper.BulletText(Language.ConfigTabOfflineModeText6);
-                    Helper.BulletText(Language.ConfigTabOfflineModeText7);
-
-                    ImGuiHelpers.ScaledDummy(5.0f);
-
-                    Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabOfflineModeText8);
-                    Helper.TextWrapped(Language.ConfigTabOfflineModeText9);
-
-                    ImGuiHelpers.ScaledDummy(5.0f);
-
-                    Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabOfflineModeText10);
-                    Helper.TextWrapped(Language.ConfigTabOfflineModeText11);
-                }
-            }
+            if (Export.ThirdPartyUploadEnabled)
+                changed |= DrawOfflineMode();
 
             using (ImRaii.PushColor(ImGuiCol.Header, ImGuiColors.ParsedPurple))
             {
@@ -114,13 +95,13 @@ public partial class ConfigWindow
                 }
             }
 
-            ImGuiHelpers.ScaledDummy(5.0f);
+            ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
             ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted(Language.ConfigTabHeaderWebhookUrl);
             changed |= ImGui.InputText("##Url", ref Plugin.Configuration.WebhookUrl, 255);
 
-            if (Plugin.Configuration.WebhookOfflineMode && !ValidRegex)
+            if (Export.ThirdPartyUploadEnabled && Plugin.Configuration.WebhookOfflineMode && !ValidRegex)
                 Helper.TextColored(ImGuiColors.DPSRed, Language.ConfigTabErrorInvalidWebhook);
 
             ImGui.AlignTextToFramePadding();
@@ -148,7 +129,7 @@ public partial class ConfigWindow
             }
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntrySubmarines);
         using (ImRaii.PushIndent(10.0f))
@@ -157,9 +138,9 @@ public partial class ConfigWindow
         if (!Plugin.Configuration.NotifyForAll)
         {
             Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntrySpecificSubmarines);
-            ImGuiHelpers.ScaledDummy(5.0f);
+            ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
-            using var child = ImRaii.Child("##NotifyTable", new Vector2(0, 400 * ImGuiHelpers.GlobalScale), true);
+            using var child = ImRaii.Child("##NotifyTable", new Vector2(0, UiScale.Px(400)), true);
             if (child.Success)
             {
                 using var indent = ImRaii.PushIndent(10.0f);
@@ -178,7 +159,7 @@ public partial class ConfigWindow
                         }
                     }
 
-                    ImGuiHelpers.ScaledDummy(5.0f);
+                    ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
                 }
             }
         }
@@ -188,6 +169,40 @@ public partial class ConfigWindow
             ValidRegex = WebhookRegex().IsMatch(Plugin.Configuration.WebhookUrl);
             Plugin.Configuration.Save();
         }
+    }
+
+    private bool DrawOfflineMode()
+    {
+        var changed = ImGui.Checkbox(Language.ConfigTabCheckboxOfflineMode, ref Plugin.Configuration.WebhookOfflineMode);
+        using (ImRaii.PushColor(ImGuiCol.Header, ImGuiColors.ParsedPurple))
+        {
+            if (ImGui.CollapsingHeader(Language.ConfigTabHeaderOfflineLabel))
+            {
+                using var indent = ImRaii.PushIndent(5.0f);
+                Helper.TextWrapped(Language.ConfigTabOfflineModeText1);
+
+                ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
+
+                Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabOfflineModeText2);
+                Helper.BulletText(Language.ConfigTabOfflineModeText3);
+                Helper.BulletText(Language.ConfigTabOfflineModeText4);
+                Helper.BulletText(Language.ConfigTabOfflineModeText5);
+                Helper.BulletText(Language.ConfigTabOfflineModeText6);
+                Helper.BulletText(Language.ConfigTabOfflineModeText7);
+
+                ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
+
+                Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabOfflineModeText8);
+                Helper.TextWrapped(Language.ConfigTabOfflineModeText9);
+
+                ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
+
+                Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabOfflineModeText10);
+                Helper.TextWrapped(Language.ConfigTabOfflineModeText11);
+            }
+        }
+
+        return changed;
     }
 
     [GeneratedRegex(@"^.*(discord|discordapp)\.com\/api\/webhooks\/([\d]+)\/([a-z0-9_-]+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant)]

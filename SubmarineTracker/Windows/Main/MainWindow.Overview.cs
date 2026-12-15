@@ -7,7 +7,10 @@ public partial class MainWindow
 {
     private void Overview()
     {
-        var selectedFc = Plugin.DatabaseCache.GetFreeCompanies()[CurrentSelection];
+        // 沒有可選的部隊（全部被隱藏）時 CurrentSelection 是 0：不畫。
+        if (!Plugin.DatabaseCache.GetFreeCompanies().TryGetValue(CurrentSelection, out var selectedFc))
+            return;
+
         using var tabBar = ImRaii.TabBar("##fcSubmarineDetail");
         if (!tabBar.Success)
             return;
@@ -22,7 +25,7 @@ public partial class MainWindow
 
                 if (Plugin.AllaganToolsConsumer.IsAvailable)
                 {
-                    ImGuiHelpers.ScaledDummy(5.0f);
+                    ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
                     // build cache if needed
                     Storage.BuildStorageCache();
@@ -45,7 +48,7 @@ public partial class MainWindow
                 {
                     using var indent = ImRaii.PushIndent(10.0f);
 
-                    ImGuiHelpers.ScaledDummy(10.0f);
+                    ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
                     Helper.TextColored(ImGuiColors.HealerGreen, Plugin.NameConverter.GetJustSub(sub));
                     Helper.TextColored(ImGuiColors.TankBlue, $"{Language.TermsRank} {sub.Rank}");
                     ImGui.SameLine(secondRow);
@@ -55,7 +58,11 @@ public partial class MainWindow
                     if (Plugin.Configuration.ShowOnlyLowest)
                     {
                         ImGui.SameLine(thirdRow);
-                        Helper.TextColored(ImGuiColors.ParsedOrange, $"{sub.LowestCondition():F}%");
+                        // ShowPrediction 關＝顯示目前記錄的耐久，不扣本次航線的預估損耗。
+                        var condition = Plugin.Configuration.ShowPrediction
+                            ? sub.LowestCondition()
+                            : Math.Min(Math.Min(sub.HullCondition, sub.SternCondition), Math.Min(sub.BowCondition, sub.BridgeCondition));
+                        Helper.TextColored(ImGuiColors.ParsedOrange, $"{condition:F}%");
                     }
 
                     if (sub.IsOnVoyage())
@@ -63,7 +70,7 @@ public partial class MainWindow
                         var time = "";
                         if (Plugin.Configuration.ShowTimeInOverview)
                         {
-                            time = " Done ";
+                            time = $" {Language.TermsDone} ";
 
                             var returnTime = sub.ReturnTime - DateTime.Now.ToUniversalTime();
                             if (returnTime.TotalSeconds > 0)
@@ -106,7 +113,7 @@ public partial class MainWindow
         if (!lootTab.Success)
             return;
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         using var lootChild = ImRaii.Child("##lootOverview");
         if (!lootChild.Success)
@@ -135,7 +142,7 @@ public partial class MainWindow
             if (!mapTab.Success)
                 continue;
 
-            ImGuiHelpers.ScaledDummy(10.0f);
+            ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
             var endCursorPositionLeft = ImGui.GetCursorPos();
             var endCursorPositionRight = ImGui.GetCursorPos();
             var cursorPosition = ImGui.GetCursorPos();
@@ -156,7 +163,7 @@ public partial class MainWindow
                 }
 
                 ImGui.TextUnformatted(Voyage.SectorToName(sector));
-                ImGuiHelpers.ScaledDummy(5.0f);
+                ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
                 foreach (var (item, count) in loot)
                 {
@@ -177,7 +184,7 @@ public partial class MainWindow
                     ImGui.TextUnformatted($"{count}");
                 }
 
-                ImGuiHelpers.ScaledDummy(10.0f);
+                ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
 
                 if (idx % 2 == 0)
                     endCursorPositionLeft = ImGui.GetCursorPos();

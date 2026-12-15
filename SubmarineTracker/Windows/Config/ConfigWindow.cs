@@ -7,13 +7,8 @@ public partial class ConfigWindow : Window, IDisposable
 {
     private readonly Plugin Plugin;
 
-    public ConfigWindow(Plugin plugin) : base("Configuration##SubmarineTracker")
+    public ConfigWindow(Plugin plugin) : base($"{Language.WindowTitleConfiguration}##SubmarineTracker")
     {
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = new Vector2(450, 650),
-            MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
-        };
 
         Plugin = plugin;
         RespectCloseHotkey = !Plugin.Configuration.PreventEscapeClosing;
@@ -23,6 +18,12 @@ public partial class ConfigWindow : Window, IDisposable
     }
 
     public void Dispose() { }
+
+    public override void PreDraw()
+    {
+        SizeConstraints = UiScale.MinWindowSize(450, 650);
+        base.PreDraw();
+    }
 
     public override void Draw()
     {
@@ -55,7 +56,7 @@ public partial class ConfigWindow : Window, IDisposable
         }
 
         ImGui.Separator();
-        ImGuiHelpers.ScaledDummy(Helper.SeparatorPadding);
+        ImGui.Dummy(new Vector2(Helper.GetSeparatorPaddingHeight));
 
         using var bottomChild = ImRaii.Child("ConfigBottomBar", Vector2.Zero, false, 0);
         if (!bottomChild.Success)
@@ -78,12 +79,6 @@ public partial class ConfigWindow : Window, IDisposable
             using (ImRaii.PushColor(ImGuiCol.Button, ImGuiColors.DPSRed))
                 if (ImGui.Button(Language.MenuIssues))
                     Plugin.IssuePage();
-
-            ImGui.SameLine();
-
-            using (ImRaii.PushColor(ImGuiCol.Button, Helper.CustomFullyDone))
-                if (ImGui.Button(Language.MenuKoFi))
-                    Plugin.Kofi();
 
             ImGui.SameLine();
 

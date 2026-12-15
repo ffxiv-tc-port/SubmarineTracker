@@ -1,5 +1,6 @@
-using Dalamud.Interface;
+﻿using Dalamud.Interface;
 using Dalamud.Interface.Components;
+using Lumina.Excel.Sheets;
 using SubmarineTracker.Data;
 using SubmarineTracker.Resources;
 using static SubmarineTracker.Utils;
@@ -18,13 +19,33 @@ public partial class BuilderWindow
 
     private bool IgnoreBreakpoints;
 
+    // 1 萬筆組合第一次打開分頁才建。
+    private bool ShipInitialized;
+
+    // 過濾與排序的結果快取：輸入沒變就每幀重用，不重算 1 萬筆。
+    private Tuple<Build.SubmarineBuild, TimeSpan>[] ShipFiltered = [];
+    private Tuple<Build.SubmarineBuild, TimeSpan>[] ShipSorted = [];
+    private List<Build.SubmarineBuild>? ShipFilterBuilds;
+    private int ShipFilterRank;
+    private uint ShipFilterDistance;
+    private bool ShipFilterHasRoute;
+    private bool ShipFilterIgnoreBreakpoints;
+    private TargetValues ShipFilterTarget;
+    private uint[] ShipFilterSectors = [];
+    private SubmarineExploration[]? ShipFilterOptimizedRoute;
+    private bool ShipSortValid;
+    private short ShipSortColumn;
+    private ImGuiSortDirection ShipSortDirection;
+
     public void InitializeShip()
     {
+        ShipInitialized = true;
         AllBuilds.Clear();
 
         Rank = Build.SubRank.From(Sheets.LastRank);
         SelectedRank = (int) Rank.RowId;
 
+        var pool = ShipSolverPool();
         for (var hull = 0; hull < PartsCount; hull++)
         {
             for (var stern = 0; stern < PartsCount; stern++)
@@ -33,6 +54,9 @@ public partial class BuilderWindow
                 {
                     for (var bridge = 0; bridge < PartsCount; bridge++)
                     {
+                        if (!PartPool.Allows(pool, (hull * 4) + 3, (stern * 4) + 4, (bow * 4) + 1, (bridge * 4) + 2))
+                            continue;
+
                         var build = new Build.SubmarineBuild(SelectedRank, (hull * 4) + 3, (stern * 4) + 4, (bow * 4) + 1, (bridge * 4) + 2);
                         AllBuilds.Add(build);
                     }
@@ -47,6 +71,7 @@ public partial class BuilderWindow
     public void RefreshList()
     {
         var newList = new List<Build.SubmarineBuild>();
+        var pool = ShipSolverPool();
         for (var hull = 0; hull < PartsCount; hull++)
         {
             for (var stern = 0; stern < PartsCount; stern++)
@@ -55,6 +80,9 @@ public partial class BuilderWindow
                 {
                     for (var bridge = 0; bridge < PartsCount; bridge++)
                     {
+                        if (!PartPool.Allows(pool, (hull * 4) + 3, (stern * 4) + 4, (bow * 4) + 1, (bridge * 4) + 2))
+                            continue;
+
                         var build = new Build.SubmarineBuild(SelectedRank, (hull * 4) + 3, (stern * 4) + 4, (bow * 4) + 1, (bridge * 4) + 2);
                         newList.Add(build);
                     }
@@ -65,6 +93,32 @@ public partial class BuilderWindow
         AllBuilds = newList;
         LockedTarget = new TargetValues(AllBuilds);
     }
+
+    // null＝不限制；限制時設定保證每個部位至少一格，AllBuilds 不會是空的（TargetValues 取 Min／Max）。
+    private static bool[]? ShipSolverPool()
+        => Plugin.Configuration.RestrictShipSolverParts ? Plugin.Configuration.AvailableShipParts : null;
+
+    // 部件池變了：原本停在上下限的滑桿跟著新上下限走，其餘夾進新範圍。
+    private void ApplyShipPartPool()
+    {
+        var old = LockedTarget;
+        RefreshList();
+
+        var now = LockedTarget;
+        Target.MinSurveillance = Rebound(Target.MinSurveillance, old.MinSurveillance, now.MinSurveillance, now.MinSurveillance, now.MaxSurveillance);
+        Target.MaxSurveillance = Rebound(Target.MaxSurveillance, old.MaxSurveillance, now.MaxSurveillance, now.MinSurveillance, now.MaxSurveillance);
+        Target.MinRetrieval = Rebound(Target.MinRetrieval, old.MinRetrieval, now.MinRetrieval, now.MinRetrieval, now.MaxRetrieval);
+        Target.MaxRetrieval = Rebound(Target.MaxRetrieval, old.MaxRetrieval, now.MaxRetrieval, now.MinRetrieval, now.MaxRetrieval);
+        Target.MinSpeed = Rebound(Target.MinSpeed, old.MinSpeed, now.MinSpeed, now.MinSpeed, now.MaxSpeed);
+        Target.MaxSpeed = Rebound(Target.MaxSpeed, old.MaxSpeed, now.MaxSpeed, now.MinSpeed, now.MaxSpeed);
+        Target.MinRange = Rebound(Target.MinRange, old.MinRange, now.MinRange, now.MinRange, now.MaxRange);
+        Target.MaxRange = Rebound(Target.MaxRange, old.MaxRange, now.MaxRange, now.MinRange, now.MaxRange);
+        Target.MinFavor = Rebound(Target.MinFavor, old.MinFavor, now.MinFavor, now.MinFavor, now.MaxFavor);
+        Target.MaxFavor = Rebound(Target.MaxFavor, old.MaxFavor, now.MaxFavor, now.MinFavor, now.MaxFavor);
+    }
+
+    private static int Rebound(int value, int oldBound, int newBound, int min, int max)
+        => value == oldBound ? newBound : Math.Clamp(value, min, max);
 
     public IEnumerable<Tuple<Build.SubmarineBuild, TimeSpan>> FilterBuilds()
     {
@@ -86,7 +140,55 @@ public partial class BuilderWindow
         return builds;
     }
 
-    public IEnumerable<Tuple<Build.SubmarineBuild, TimeSpan>> SortBuilds(ImGuiTableColumnSortSpecsPtr sortSpecsPtr)
+    private Tuple<Build.SubmarineBuild, TimeSpan>[] GetFilteredBuilds()
+    {
+        var hasRoute = CurrentBuild.Sectors.Count > 0;
+        var distance = hasRoute ? CurrentBuild.OptimizedDistance : 0;
+        if (ShipFilterBuilds == AllBuilds && ShipFilterRank == SelectedRank && ShipFilterDistance == distance &&
+            ShipFilterHasRoute == hasRoute && ShipFilterIgnoreBreakpoints == IgnoreBreakpoints &&
+            ShipFilterTarget.Equals(Target) && ReferenceEquals(ShipFilterOptimizedRoute, CurrentBuild.OptimizedRoute) &&
+            SameSectors(ShipFilterSectors, CurrentBuild.Sectors))
+            return ShipFiltered;
+
+        ShipFilterBuilds = AllBuilds;
+        ShipFilterRank = SelectedRank;
+        ShipFilterDistance = distance;
+        ShipFilterHasRoute = hasRoute;
+        ShipFilterIgnoreBreakpoints = IgnoreBreakpoints;
+        ShipFilterTarget = Target;
+        ShipFilterOptimizedRoute = CurrentBuild.OptimizedRoute;
+        ShipFilterSectors = CurrentBuild.Sectors.ToArray();
+
+        ShipFiltered = FilterBuilds().ToArray();
+        ShipSortValid = false;
+        return ShipFiltered;
+    }
+
+    private static bool SameSectors(uint[] cached, List<uint> current)
+    {
+        if (cached.Length != current.Count)
+            return false;
+
+        for (var i = 0; i < cached.Length; i++)
+            if (cached[i] != current[i])
+                return false;
+
+        return true;
+    }
+
+    private Tuple<Build.SubmarineBuild, TimeSpan>[] GetSortedBuilds(Tuple<Build.SubmarineBuild, TimeSpan>[] filtered, ImGuiTableColumnSortSpecsPtr sortSpecsPtr)
+    {
+        if (ShipSortValid && ShipSortColumn == sortSpecsPtr.ColumnIndex && ShipSortDirection == sortSpecsPtr.SortDirection)
+            return ShipSorted;
+
+        ShipSortValid = true;
+        ShipSortColumn = sortSpecsPtr.ColumnIndex;
+        ShipSortDirection = sortSpecsPtr.SortDirection;
+        ShipSorted = SortBuilds(filtered, sortSpecsPtr).ToArray();
+        return ShipSorted;
+    }
+
+    public IEnumerable<Tuple<Build.SubmarineBuild, TimeSpan>> SortBuilds(IEnumerable<Tuple<Build.SubmarineBuild, TimeSpan>> filtered, ImGuiTableColumnSortSpecsPtr sortSpecsPtr)
     {
         Func<Tuple<Build.SubmarineBuild, TimeSpan>, int> sortFunc = sortSpecsPtr.ColumnIndex switch
         {
@@ -106,9 +208,9 @@ public partial class BuilderWindow
 
         return sortSpecsPtr.SortDirection switch
         {
-            ImGuiSortDirection.Ascending => FilterBuilds().OrderBy(sortFunc),
-            ImGuiSortDirection.Descending => FilterBuilds().OrderByDescending(sortFunc),
-            _ => FilterBuilds()
+            ImGuiSortDirection.Ascending => filtered.OrderBy(sortFunc),
+            ImGuiSortDirection.Descending => filtered.OrderByDescending(sortFunc),
+            _ => filtered
         };
     }
 
@@ -117,6 +219,9 @@ public partial class BuilderWindow
         using var tabItem = ImRaii.TabItem($"{Language.BuilderTabShip}##Ship");
         if (!tabItem.Success)
             return false;
+
+        if (!ShipInitialized)
+            InitializeShip();
 
         if (!FuturePrediction && SelectedRank > Sheets.LastRank)
             SelectedRank = (int)Sheets.LastRank;
@@ -133,29 +238,36 @@ public partial class BuilderWindow
         ImGui.SameLine();
         ImGui.Checkbox("Predict Future", ref FuturePrediction);
 
+        if (ImGui.Checkbox($"{Language.BuilderCheckboxRestrictParts}##shipPartPool", ref Plugin.Configuration.RestrictShipSolverParts))
+        {
+            Plugin.Configuration.Save();
+            ApplyShipPartPool();
+        }
+        ImGuiComponents.HelpMarker(Language.BuilderShipTooltipRestrictParts);
+
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.BuilderShipHeaderRoute);
         SelectedRoute();
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         var hasRoute = CurrentBuild.Sectors.Count > 0;
         if (!hasRoute || IgnoreBreakpoints)
         {
             if (ImGui.CollapsingHeader(Language.TermsStats))
             {
-                var textWidth = ImGui.CalcTextSize("Surveillance:").X + (15.0f * ImGuiHelpers.GlobalScale);
+                var textWidth = ImGui.CalcTextSize("Surveillance:").X + (UiScale.Px(15.0f));
                 var sliderWidth = ImGui.GetWindowWidth() / 3;
 
                 ImGui.TextUnformatted($"{Language.TermsSurveillance}:");
                 ImGui.SameLine(textWidth);
                 using (ImRaii.ItemWidth(sliderWidth))
                 {
-                    if (ImGui.SliderInt("##shipSliderMinSurveillance", ref Target.MinSurveillance, LockedTarget.MinSurveillance, LockedTarget.MaxSurveillance, "Min %d"))
+                    if (ImGui.SliderInt("##shipSliderMinSurveillance", ref Target.MinSurveillance, LockedTarget.MinSurveillance, LockedTarget.MaxSurveillance, Language.BuilderShipSliderMin))
                         Target.MaxSurveillance = Math.Max(Target.MinSurveillance, Target.MaxSurveillance);
 
                     ImGui.SameLine();
 
-                    if (ImGui.SliderInt("##shipSliderMaxSurveillance", ref Target.MaxSurveillance, LockedTarget.MinSurveillance, LockedTarget.MaxSurveillance, "Max %d"))
+                    if (ImGui.SliderInt("##shipSliderMaxSurveillance", ref Target.MaxSurveillance, LockedTarget.MinSurveillance, LockedTarget.MaxSurveillance, Language.BuilderShipSliderMax))
                         Target.MinSurveillance = Math.Min(Target.MinSurveillance, Target.MaxSurveillance);
                 }
 
@@ -163,12 +275,12 @@ public partial class BuilderWindow
                 ImGui.SameLine(textWidth);
                 using (ImRaii.ItemWidth(sliderWidth))
                 {
-                    if (ImGui.SliderInt("##shipSliderMinRetrieval", ref Target.MinRetrieval, LockedTarget.MinRetrieval, LockedTarget.MaxRetrieval, "Min %d"))
+                    if (ImGui.SliderInt("##shipSliderMinRetrieval", ref Target.MinRetrieval, LockedTarget.MinRetrieval, LockedTarget.MaxRetrieval, Language.BuilderShipSliderMin))
                         Target.MaxRetrieval = Math.Max(Target.MinRetrieval, Target.MaxRetrieval);
 
                     ImGui.SameLine();
 
-                    if (ImGui.SliderInt("##shipSliderMaxRetrieval", ref Target.MaxRetrieval, LockedTarget.MinRetrieval, LockedTarget.MaxRetrieval, "Max %d"))
+                    if (ImGui.SliderInt("##shipSliderMaxRetrieval", ref Target.MaxRetrieval, LockedTarget.MinRetrieval, LockedTarget.MaxRetrieval, Language.BuilderShipSliderMax))
                         Target.MinRetrieval = Math.Min(Target.MinRetrieval, Target.MaxRetrieval);
                 }
 
@@ -176,12 +288,12 @@ public partial class BuilderWindow
                 ImGui.SameLine(textWidth);
                 using (ImRaii.ItemWidth(sliderWidth))
                 {
-                    if (ImGui.SliderInt("##shipSliderMinFavor", ref Target.MinFavor, LockedTarget.MinFavor, LockedTarget.MaxFavor, "Min %d"))
+                    if (ImGui.SliderInt("##shipSliderMinFavor", ref Target.MinFavor, LockedTarget.MinFavor, LockedTarget.MaxFavor, Language.BuilderShipSliderMin))
                         Target.MaxFavor = Math.Max(Target.MinFavor, Target.MaxFavor);
 
                     ImGui.SameLine();
 
-                    if (ImGui.SliderInt("##shipSliderMaxFavor", ref Target.MaxFavor, LockedTarget.MinFavor, LockedTarget.MaxFavor, "Max %d"))
+                    if (ImGui.SliderInt("##shipSliderMaxFavor", ref Target.MaxFavor, LockedTarget.MinFavor, LockedTarget.MaxFavor, Language.BuilderShipSliderMax))
                         Target.MinFavor = Math.Min(Target.MinFavor, Target.MaxFavor);
                 }
 
@@ -189,17 +301,17 @@ public partial class BuilderWindow
                 ImGui.SameLine(textWidth);
                 using (ImRaii.ItemWidth(sliderWidth))
                 {
-                    if (ImGui.SliderInt("##shipSliderMinSpeed", ref Target.MinSpeed, LockedTarget.MinSpeed, LockedTarget.MaxSpeed, "Min %d"))
+                    if (ImGui.SliderInt("##shipSliderMinSpeed", ref Target.MinSpeed, LockedTarget.MinSpeed, LockedTarget.MaxSpeed, Language.BuilderShipSliderMin))
                         Target.MaxSpeed = Math.Max(Target.MinSpeed, Target.MaxSpeed);
 
                     ImGui.SameLine();
 
-                    if (ImGui.SliderInt("##shipSliderMaxSpeed", ref Target.MaxSpeed, LockedTarget.MinSpeed, LockedTarget.MaxSpeed, "Max %d"))
+                    if (ImGui.SliderInt("##shipSliderMaxSpeed", ref Target.MaxSpeed, LockedTarget.MinSpeed, LockedTarget.MaxSpeed, Language.BuilderShipSliderMax))
                         Target.MinSpeed = Math.Min(Target.MinSpeed, Target.MaxSpeed);
                 }
             }
 
-            ImGuiHelpers.ScaledDummy(10.0f);
+            ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         }
         else
         {
@@ -238,12 +350,13 @@ public partial class BuilderWindow
             ImGui.SameLine();
             ImGui.Checkbox(Language.BuilderShipCheckboxModded, ref Target.NoModded);
 
-            ImGuiHelpers.ScaledDummy(10.0f);
+            ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         }
 
-        if (!FilterBuilds().Any())
+        var filteredBuilds = GetFilteredBuilds();
+        if (filteredBuilds.Length == 0)
         {
-            ImGuiHelpers.ScaledDummy(20.0f);
+            ImGui.Dummy(UiScale.Px(20.0f, 20.0f));
 
             var text = Language.BuilderShipCalculationNothingFound;
 
@@ -272,7 +385,7 @@ public partial class BuilderWindow
         ImGui.TableSetupColumn("##Import", ImGuiTableColumnFlags.NoSort);
 
         ImGui.TableHeadersRow();
-        var tableContent = SortBuilds(ImGui.TableGetSortSpecs().Specs).ToArray();
+        var tableContent = GetSortedBuilds(filteredBuilds, ImGui.TableGetSortSpecs().Specs);
 
         using var clipper = new ListClipper(tableContent.Length, itemHeight: ImGui.GetTextLineHeight() * 1.1f);
         foreach (var i in clipper.Rows)
@@ -333,7 +446,8 @@ public partial class BuilderWindow
         return true;
     }
 
-    private struct TargetValues
+    // record struct：快取比對用逐欄位 Equals，不走 ValueType 的反射比較。
+    private record struct TargetValues
     {
         public int MinSurveillance;
         public int MinRetrieval;

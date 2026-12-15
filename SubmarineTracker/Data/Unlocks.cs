@@ -175,6 +175,19 @@ public static class Unlocks
         { 149, new UnlockedFrom(144) },                         // M    central Den of the Greatsword       <-    the Vyrstrant Dropoff
     };
 
+    public static bool SectorExistsInGame(uint sector) =>
+        Sheets.ExplorationSheet.TryGetRow(sector, out var row) && row.ExistsInGame();
+
+    /// <summary>
+    /// 解鎖路徑的終點：寫死表裡、目前遊戲資料也有的最大航點。
+    /// 表是照國際服寫的，比台服新的航點在台服是空列，不能當終點。
+    /// </summary>
+    public static uint LastSectorInGame() =>
+        SectorToUnlock.Where(s => s.Value.Sector != SectorType.UnknownUnlock && SectorExistsInGame(s.Key))
+                      .Select(s => s.Key)
+                      .DefaultIfEmpty(0u)
+                      .Max();
+
     public static List<(uint, UnlockedFrom)> FindUnlockPath(uint finalSector)
     {
         if (!SectorToUnlock.TryGetValue(finalSector, out var final))

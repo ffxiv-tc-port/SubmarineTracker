@@ -57,7 +57,7 @@ public static class DateWidget
                 date = tmp;
         }
 
-        ImGui.SameLine(0, 3.0f * ImGuiHelpers.GlobalScale);
+        ImGui.SameLine(0, UiScale.Px(3.0f));
 
         Helper.Button(id.ToString(), FontAwesomeIcon.Calendar);
         if (DatePicker(label, ref date, closeWhenMouseLeavesIt))
@@ -93,12 +93,12 @@ public static class DateWidget
 
         var labelSize = ImGui.CalcTextSize(label, true, 0);
 
-        var widthRequiredByCalendar = (2.0f * arrowLeftWidth) + (2.0f * arrowRightWidth) + LongestMonthWidth + ImGui.CalcTextSize("9999").X + (120.0f * ImGuiHelpers.GlobalScale);
+        var widthRequiredByCalendar = (2.0f * arrowLeftWidth) + (2.0f * arrowRightWidth) + LongestMonthWidth + ImGui.CalcTextSize("9999").X + (UiScale.Px(120.0f));
         var popupHeight = ((labelSize.Y + (2 * style.ItemSpacing.Y)) * HeightInItems) + (style.FramePadding.Y * 3);
 
         var valueChanged = false;
         ImGui.SetNextWindowSize(new Vector2(widthRequiredByCalendar, widthRequiredByCalendar));
-        ImGui.SetNextWindowSizeConstraints(new Vector2(widthRequiredByCalendar, popupHeight + 40), new Vector2(widthRequiredByCalendar, popupHeight + 40));
+        ImGui.SetNextWindowSizeConstraints(new Vector2(widthRequiredByCalendar, popupHeight + UiScale.Px(40)), new Vector2(widthRequiredByCalendar, popupHeight + UiScale.Px(40)));
 
         using var popupItem = ImRaii.ContextPopupItem(label, ImGuiPopupFlags.None);
         if (!popupItem.Success)

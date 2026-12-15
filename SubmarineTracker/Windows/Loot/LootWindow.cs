@@ -1,6 +1,7 @@
 using System.Globalization;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
+using SubmarineTracker.Resources;
 
 namespace SubmarineTracker.Windows.Loot;
 
@@ -11,13 +12,8 @@ public partial class LootWindow : Window, IDisposable
     private string Format = string.Empty;
     private static readonly Vector2 IconSize = new(28, 28);
 
-    public LootWindow(Plugin plugin) : base("Custom Loot Overview##SubmarineTracker")
+    public LootWindow(Plugin plugin) : base($"{Language.WindowTitleCustomLoot}##SubmarineTracker")
     {
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = new Vector2(370, 600),
-            MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
-        };
 
         Plugin = plugin;
         RespectCloseHotkey = !Plugin.Configuration.PreventEscapeClosing;
@@ -26,6 +22,12 @@ public partial class LootWindow : Window, IDisposable
     }
 
     public void Dispose() { }
+
+    public override void PreDraw()
+    {
+        SizeConstraints = UiScale.MinWindowSize(370, 600);
+        base.PreDraw();
+    }
 
     public override void Draw()
     {
@@ -53,7 +55,7 @@ public partial class LootWindow : Window, IDisposable
         }
 
         ImGui.Separator();
-        ImGuiHelpers.ScaledDummy(Helper.SeparatorPadding);
+        ImGui.Dummy(new Vector2(Helper.GetSeparatorPaddingHeight));
 
         using var bottomChild = ImRaii.Child("BottomBar", Vector2.Zero, false, 0);
         if (!bottomChild.Success)

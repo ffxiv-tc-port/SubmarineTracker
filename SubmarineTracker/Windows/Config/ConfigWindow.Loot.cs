@@ -31,12 +31,12 @@ public partial class ConfigWindow
 
         var changed = false;
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryOptions);
         using (ImRaii.PushIndent(10.0f))
             changed |= ImGui.Checkbox(Language.ConfigTabCheckboxLegacy, ref Plugin.Configuration.ExcludeLegacy);
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryCollections);
         var combo = Plugin.Configuration.CustomLootProfiles.Keys.ToArray();
         Helper.DrawComboWithArrows("##CollectionSelector", ref CurrentCollectionId, ref combo);
@@ -50,10 +50,15 @@ public partial class ConfigWindow
             {
                 Plugin.Configuration.CustomLootProfiles.Remove(combo[CurrentCollectionId]);
                 CurrentCollectionId = 0;
+                Plugin.Configuration.Save();
             }
 
             if (forbidden && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            {
+                // 還在 ImRaii.Disabled 區段內，不把 Alpha 推回 1 說明框會跟著變淡。
+                using var tooltipAlpha = ImRaii.PushStyle(ImGuiStyleVar.Alpha, 1f);
                 Helper.Tooltip(Language.ConfigTooltipDefaultCollection);
+            }
         }
 
         var selected = Plugin.Configuration.CustomLootProfiles[combo[CurrentCollectionId]];
@@ -79,7 +84,7 @@ public partial class ConfigWindow
             }
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryCollectionItems);
         Helper.Button(FontAwesomeIcon.Plus, new Vector2(ImGui.GetContentRegionAvail().X / 3, 0));

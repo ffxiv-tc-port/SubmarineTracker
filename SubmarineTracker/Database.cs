@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using System.Data.Common;
 using System.IO;
+using System.Threading;
 using MessagePack;
 using System.Data.SQLite;
 
@@ -20,7 +21,29 @@ public class Database : IDisposable
 {
     private string DbPath { get; }
 
+    // Connection 被框架執行緒、Task.Run 的寫入與配置器計算執行緒共用，SQLiteConnection 不保證多執行緒同時下指令：
+    // 每次使用都在 ConnectionLock 內，且只放短指令（單列寫入、計數、change token）。
+    // 整表讀取（GetLoot／GetSubmarines／GetFreeCompanies）各開自己的連線（WAL 下讀不擋寫），不佔這把鎖，免得卡框架執行緒。
     private SQLiteConnection Connection { get; }
+    private readonly object ConnectionLock = new();
+    private volatile bool Disposed;
+
+    private ConnectionScope LockConnection()
+    {
+        Monitor.Enter(ConnectionLock);
+        return new ConnectionScope(ConnectionLock);
+    }
+
+    private readonly struct ConnectionScope(object gate) : IDisposable
+    {
+        public void Dispose() => Monitor.Exit(gate);
+    }
+
+    private SQLiteConnection OpenReadConnection()
+    {
+        ObjectDisposedException.ThrowIf(Disposed, this);
+        return Connect();
+    }
 
     internal Database()
     {
@@ -34,17 +57,19 @@ public class Database : IDisposable
         {
             Plugin.Log.Error(ex, "Database error");
             Dispose();
-            throw new Exception();
+            throw new Exception("Database error", ex);
         }
     }
 
+    // Close() releases the file only when every command and reader made on Connection has been
+    // disposed; one left to its finalizer keeps the file open until the next GC gets to it.
+    // Connection is null when the constructor failed before Connect() returned.
     public void Dispose()
     {
-        Connection.Close();
-        Connection.Dispose();
-        // Closing the connection doesn't immediately release the file.
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
+        using var scope = LockConnection();
+        Disposed = true;
+        Connection?.Close();
+        Connection?.Dispose();
     }
 
     public static string DatabasePath()
@@ -74,8 +99,10 @@ public class Database : IDisposable
 
     private void Migrate()
     {
+        using var scope = LockConnection();
+
         // Get current user_version.
-        var cmd = Connection.CreateCommand();
+        using var cmd = Connection.CreateCommand();
         cmd.CommandText = "PRAGMA user_version;";
         var userVersion = Convert.ToInt32(cmd.ExecuteScalar());
 
@@ -176,11 +203,15 @@ public class Database : IDisposable
             -- Migration 1: Add Counters Table
         ");
 
-        var cmd = Connection.CreateCommand();
-        cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='counters';";
-        var reader = cmd.ExecuteReader();
-        reader.Close();
-        if (cmd.ExecuteReader().HasRows)
+        bool counterTableExists;
+        using (var cmd = Connection.CreateCommand())
+        {
+            cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='counters';";
+            using var reader = cmd.ExecuteReader();
+            counterTableExists = reader.HasRows;
+        }
+
+        if (counterTableExists)
         {
             Plugin.Log.Error("Counters table already exists, corrupted database?");
             SetMigrationVersion(1);
@@ -212,29 +243,17 @@ public class Database : IDisposable
 
     private void SetMigrationVersion(int version)
     {
-        var cmd = Connection.CreateCommand();
+        using var cmd = Connection.CreateCommand();
         // Parameters aren't supported for PRAGMA queries, and you can't set the
         // version with a pragma_ function.
         cmd.CommandText = $"PRAGMA user_version = {version};";
         cmd.ExecuteNonQuery();
     }
 
-    internal void PerformMaintenance()
-    {
-        Connection.Execute(@"
-            VACUUM;
-            REINDEX messages;
-            ANALYZE;
-        ");
-    }
-
-    private string LogPath => DbPath + "-wal";
-    internal long DatabaseSize() => !File.Exists(DbPath) ? 0 : new FileInfo(DbPath).Length;
-    internal long DatabaseLogSize() => !File.Exists(LogPath) ? 0 : new FileInfo(LogPath).Length;
-
     internal void InsertLootEntry(Loot loot)
     {
-        var cmd = Connection.CreateCommand();
+        using var scope = LockConnection();
+        using var cmd = Connection.CreateCommand();
         cmd.CommandText = """
                           INSERT INTO loot (
                               FreeCompanyId,
@@ -313,7 +332,8 @@ public class Database : IDisposable
 
     internal void UpsertSubmarine(Submarine sub)
     {
-        var cmd = Connection.CreateCommand();
+        using var scope = LockConnection();
+        using var cmd = Connection.CreateCommand();
         cmd.CommandText = """
                           INSERT INTO submarine (
                               FreeCompanyId,
@@ -392,7 +412,8 @@ public class Database : IDisposable
 
     internal void UpsertFreeCompany(FreeCompany fc)
     {
-        var cmd = Connection.CreateCommand();
+        using var scope = LockConnection();
+        using var cmd = Connection.CreateCommand();
         cmd.CommandText = """
                           INSERT INTO freecompany (
                               FreeCompanyId,
@@ -429,49 +450,80 @@ public class Database : IDisposable
         cmd.ExecuteNonQuery();
     }
 
-    internal LootReader GetLoot()
+    internal Loot[] GetLoot()
     {
-        var cmd = Connection.CreateCommand();
+        using var conn = OpenReadConnection();
+        using var cmd = conn.CreateCommand();
 
         cmd.CommandText = "SELECT * FROM loot";
         cmd.CommandTimeout = 120;
 
-        return new LootReader(cmd.ExecuteReader());
+        using var reader = cmd.ExecuteReader();
+        return new LootReader(reader).ToArray();
     }
 
-    internal SubmarineReader GetSubmarines()
+    internal Submarine[] GetSubmarines()
     {
-        var cmd = Connection.CreateCommand();
+        using var conn = OpenReadConnection();
+        using var cmd = conn.CreateCommand();
 
         cmd.CommandText = "SELECT * FROM submarine";
         cmd.CommandTimeout = 120;
 
-        return new SubmarineReader(cmd.ExecuteReader());
+        using var reader = cmd.ExecuteReader();
+        return new SubmarineReader(reader).ToArray();
     }
 
-    internal FCReader GetFreeCompanies()
+    /// <param name="skipped">讀不懂而略過的列數；不是 0 時這份結果不完整。</param>
+    internal FreeCompany[] GetFreeCompanies(out int skipped)
     {
-        var cmd = Connection.CreateCommand();
+        using var conn = OpenReadConnection();
+        using var cmd = conn.CreateCommand();
 
         cmd.CommandText = "SELECT * FROM freecompany";
         cmd.CommandTimeout = 120;
 
-        return new FCReader(cmd.ExecuteReader());
+        using var reader = cmd.ExecuteReader();
+        var fcReader = new FCReader(reader);
+        var result = fcReader.ToArray();
+        skipped = fcReader.Skipped;
+        return result;
     }
 
     internal long GetCounter(string counter)
     {
-        var cmd = Connection.CreateCommand();
+        using var scope = LockConnection();
+        using var cmd = Connection.CreateCommand();
 
         cmd.CommandText = $"SELECT (count) FROM counters WHERE Key = '{counter}'";
-        cmd.CommandTimeout = 120;
 
-        return (long) (cmd.ExecuteScalar() ?? -1);
+        // 查無那一列回 null（或 DBNull）：回 -1＝未知，呼叫端視同有變化。
+        var value = cmd.ExecuteScalar();
+        return value is null or DBNull ? -1 : Convert.ToInt64(value);
+    }
+
+    /// <summary>
+    /// Moves whenever stored rows may have changed: data_version on a commit by any other connection
+    /// (another game client sharing this file), total_changes() on any row this connection wrote,
+    /// whichever method or thread wrote it.
+    /// </summary>
+    internal ChangeToken GetChangeToken()
+    {
+        using var scope = LockConnection();
+        using var cmd = Connection.CreateCommand();
+        cmd.CommandText = "SELECT data_version, total_changes() FROM pragma_data_version";
+
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read())
+            throw new InvalidOperationException("pragma_data_version returned no row");
+
+        return new ChangeToken(reader.GetInt64(0), reader.GetInt64(1));
     }
 
     internal bool DeleteFreeCompany(ulong fcId)
     {
-        var cmd = Connection.CreateCommand();
+        using var scope = LockConnection();
+        using var cmd = Connection.CreateCommand();
         cmd.CommandText = """
                           DELETE FROM loot
                           WHERE FreeCompanyId = $FreeCompanyId;
@@ -487,6 +539,8 @@ public class Database : IDisposable
         return cmd.ExecuteNonQuery() > 0;
     }
 }
+
+internal readonly record struct ChangeToken(long DataVersion, long TotalChanges);
 
 internal class LootReader(DbDataReader reader) : IEnumerable<Loot>
 {
@@ -525,7 +579,8 @@ internal class LootReader(DbDataReader reader) : IEnumerable<Loot>
                     AdditionalHQ = reader.GetBoolean(18),
 
                     Unlocked = (uint)reader.GetInt32(19),
-                    Date = DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(20)).DateTime,
+                    // 寫入是本地時間；讀回也轉本地，顯示、日期範圍與以 Ticks 去重才在同一時區。
+                    Date = DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(20)).LocalDateTime,
                     Valid = reader.GetBoolean(21),
                 };
             }
@@ -597,6 +652,8 @@ internal class SubmarineReader(DbDataReader reader) : IEnumerable<Submarine>
 
 internal class FCReader(DbDataReader reader) : IEnumerable<FreeCompany>
 {
+    public int Skipped { get; private set; }
+
     public IEnumerator<FreeCompany> GetEnumerator()
     {
         while (reader.Read())
@@ -618,6 +675,7 @@ internal class FCReader(DbDataReader reader) : IEnumerable<FreeCompany>
             catch (Exception ex)
             {
                 Plugin.Log.Error(ex, "Unable to read FC entry from database");
+                Skipped++;
                 continue;
             }
 

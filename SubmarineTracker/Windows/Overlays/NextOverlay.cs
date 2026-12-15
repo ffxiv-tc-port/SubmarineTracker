@@ -14,9 +14,9 @@ public class NextOverlay : Window, IDisposable
     private readonly List<(uint, Unlocks.UnlockedFrom)> UnlockPath;
     private (uint Sector, Unlocks.UnlockedFrom UnlockedFrom)? NextSector;
 
-    private ImRaii.ColorDisposable PushedColor = null!;
+    private ImRaii.Color PushedColor = null!;
 
-    public NextOverlay(Plugin plugin) : base("Next Overlay##SubmarineTracker")
+    public NextOverlay(Plugin plugin) : base($"{Language.WindowTitleNextOverlay}##SubmarineTracker")
     {
         Size = new Vector2(300, 60);
 
@@ -27,7 +27,7 @@ public class NextOverlay : Window, IDisposable
 
         Plugin = plugin;
 
-        UnlockPath = Unlocks.FindUnlockPath(Unlocks.SectorToUnlock.Last(s => s.Value.Sector != SectorType.UnknownUnlock).Key);
+        UnlockPath = Unlocks.FindUnlockPath(Unlocks.LastSectorInGame());
         UnlockPath.Reverse();
     }
 
@@ -51,11 +51,15 @@ public class NextOverlay : Window, IDisposable
             if (addonPtr == nint.Zero)
                 return;
 
+            Size = UiScale.WindowPx(300, 60);
             Position = new Vector2(addonPtr.X + 5, addonPtr.Y - (Size!.Value.Y * ImGuiHelpers.GlobalScale));
             PositionCondition = ImGuiCond.Always;
 
             NextSector = null;
-            var fcSub = Plugin.DatabaseCache.GetFreeCompanies()[Plugin.GetFCId];
+            // 取不到部隊（GetFCId 回 0）或資料庫還沒有這個部隊：不畫。
+            if (!Plugin.DatabaseCache.GetFreeCompanies().TryGetValue(Plugin.GetFCId, out var fcSub))
+                return;
+
             foreach (var (sector, unlockedFrom) in UnlockPath)
             {
                 fcSub.UnlockedSectors.TryGetValue(sector, out var hasUnlocked);
@@ -69,6 +73,11 @@ public class NextOverlay : Window, IDisposable
             if (!NextSector.HasValue || Voyage.FindMapFromSector((uint)NextSector.Value.UnlockedFrom.Sector) != agent->MapId)
                 return;
 
+            // 目標或解鎖來源不是遊戲裡真的航點就不顯示，也不拿它做自動必經；Draw 靠這裡保證兩列都存在。
+            // 來源可能是哨兵值（Begin／UnknownUnlock／Map），上面的 FindMapFromSector 對它照樣回一張合法的地圖，擋不住。
+            if (!Unlocks.SectorExistsInGame(NextSector.Value.Sector) || !Unlocks.SectorExistsInGame((uint)NextSector.Value.UnlockedFrom.Sector))
+                return;
+
             IsOpen = true;
         }
         catch
@@ -79,6 +88,8 @@ public class NextOverlay : Window, IDisposable
 
     public override void PreDraw()
     {
+        base.PreDraw();
+
         PushedColor = ImRaii.PushColor(ImGuiCol.WindowBg, Helper.TransparentBackground);
     }
 
@@ -103,12 +114,12 @@ public class NextOverlay : Window, IDisposable
         if (Unlocks.SectorToUnlock.TryGetValue((uint)nextSector.UnlockedFrom.Sector, out var previousSector))
             isMap = previousSector.Map;
 
-        var unlockText = $"{Language.NextOverlayTextNextSector} {NumToLetter(nextUnlock.RowId, true)}. {UpperCaseStr(nextUnlock.Destination)}";
-        var visitText = $"{Language.NextOverlayTextVisit} {NumToLetter(unlockedFrom.RowId, true)}. {UpperCaseStr(unlockedFrom.Destination)}";
+        var unlockText = $"{Language.NextOverlayTextNextSector} {NumToLetter(nextUnlock.RowId, true)}. {nextUnlock.DisplayName()}";
+        var visitText = $"{Language.NextOverlayTextVisit} {NumToLetter(unlockedFrom.RowId, true)}. {unlockedFrom.DisplayName()}";
         if (isMap)
         {
             unlockText = $"{Language.NextOverlayTextNextMap} {MapToShort(nextUnlock.RowId, true)}";
-            visitText = $"{Language.NextOverlayTextVisit} {NumToLetter(unlockedFrom.RowId, true)}. {UpperCaseStr(unlockedFrom.Destination)}";
+            visitText = $"{Language.NextOverlayTextVisit} {NumToLetter(unlockedFrom.RowId, true)}. {unlockedFrom.DisplayName()}";
         }
 
         var avail = ImGui.GetWindowSize().X;
@@ -128,5 +139,7 @@ public class NextOverlay : Window, IDisposable
     public override void PostDraw()
     {
         PushedColor.Dispose();
+
+        base.PostDraw();
     }
 }

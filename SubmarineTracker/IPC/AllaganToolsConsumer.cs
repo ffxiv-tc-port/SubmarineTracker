@@ -48,6 +48,7 @@ public class AllaganToolsConsumer
         }
     }
 
+    /// <summary>uint.MaxValue＝IPC 呼叫失敗；回報由呼叫端一輪只做一次（見 Storage.BuildStorageCache）。</summary>
     public uint GetCount(uint itemId, ulong characterId)
     {
         try
@@ -55,9 +56,9 @@ public class AllaganToolsConsumer
             // -1 checks all inventories
             return ItemCount.InvokeFunc(itemId, characterId, -1);
         }
-        catch
+        catch (Exception ex)
         {
-            Plugin.ChatGui.PrintError(Utils.ErrorMessage("AllaganTools plugin is not responding"));
+            Plugin.Log.Warning(ex, "InventoryTools ItemCount IPC failed");
             return uint.MaxValue;
         }
     }

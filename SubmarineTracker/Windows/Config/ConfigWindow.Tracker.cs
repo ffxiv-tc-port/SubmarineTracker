@@ -13,7 +13,7 @@ public partial class ConfigWindow
 
         var changed = false;
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryFCButtons);
         using (ImRaii.PushIndent(10.0f))
         {
@@ -25,7 +25,7 @@ public partial class ConfigWindow
 
         if (Plugin.Configuration.ShowAll)
         {
-            ImGuiHelpers.ScaledDummy(5.0f);
+            ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
             Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryAllSection);
 
             using var indent = ImRaii.PushIndent(10.0f);
@@ -34,7 +34,7 @@ public partial class ConfigWindow
             changed |= ImGui.Checkbox(Language.ConfigTabCheckboxShowDate, ref Plugin.Configuration.ShowDateInAll);
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryOverview);
         using (ImRaii.PushIndent(10.0f))
@@ -57,7 +57,7 @@ public partial class ConfigWindow
             changed |= ImGui.Checkbox(Language.ConfigTabCheckboxShowRoute, ref Plugin.Configuration.ShowRouteInOverview);
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryDetailedView);
         using (ImRaii.PushIndent(10.0f))

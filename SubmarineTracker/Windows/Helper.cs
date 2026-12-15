@@ -7,7 +7,7 @@ namespace SubmarineTracker.Windows;
 public static class Helper
 {
     public const float SeparatorPadding = 1.0f;
-    public static float GetSeparatorPaddingHeight => SeparatorPadding * ImGuiHelpers.GlobalScale;
+    public static float GetSeparatorPaddingHeight => UiScale.Px(SeparatorPadding);
 
     private static PopupMenu SettingsMenu = null!;
 
@@ -28,9 +28,7 @@ public static class Helper
                                          new PopupMenu.PopupMenuItemSelectable(Language.WindowNameConfig, plugin.OpenConfig, Language.MenuTooltipConfig),
                                          new PopupMenu.PopupMenuItemSeparator(),
                                          new PopupMenu.PopupMenuItemSelectable(Language.MenuEntryDiscordThread, Plugin.DiscordSupport, Language.MenuTooltipDiscordThread),
-                                         new PopupMenu.PopupMenuItemSelectable(Language.MenuEntryLocalization, Plugin.DiscordSupport, Language.MenuTooltipLocalization),
                                          new PopupMenu.PopupMenuItemSelectable(Language.MenuEntryIssues, Plugin.IssuePage, Language.MenuTooltipIssues),
-                                         new PopupMenu.PopupMenuItemSelectable(Language.MenuEntryKoFi, Plugin.Kofi, Language.MenuTooltipKoFi),
                                          new PopupMenu.PopupMenuItemSelectable(Language.MenuEntryWebsite, Plugin.Website, Language.MenuTooltipWebsite),
                                          new PopupMenu.PopupMenuItemSeparator(),
                                          new PopupMenu.PopupMenuItemSelectable(Language.MenuEntrySync, plugin.Sync, Language.MenuTooltipSync)
@@ -93,7 +91,7 @@ public static class Helper
 
     public static void NoData()
     {
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         WrappedError(Language.ErrorNoData);
     }
 
@@ -121,7 +119,7 @@ public static class Helper
     {
         using var pushedColor = ImRaii.PushColor(ImGuiCol.Text, color ?? Vector4.Zero, color.HasValue);
 
-        indent *= ImGuiHelpers.GlobalScale;
+        indent = UiScale.Px(indent);
         ImGui.SameLine(((ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(text).X) * 0.5f) + indent);
         ImGui.TextUnformatted(text);
     }
@@ -130,7 +128,7 @@ public static class Helper
     {
         var avail = ImGui.GetContentRegionAvail().X;
 
-        ImGui.SameLine(avail - (33.0f * ImGuiHelpers.GlobalScale));
+        ImGui.SameLine(avail - (UiScale.Px(33.0f)));
         ImGuiComponents.IconButton(FontAwesomeIcon.Cog);
         SettingsMenu.Draw();
     }
@@ -142,6 +140,18 @@ public static class Helper
             Tooltip(tooltip);
 
         return clicked;
+    }
+
+    /// <summary>
+    /// 航線旁的「複製成 AutoRetainer 點位計畫」按鈕。沒有航路點時畫成停用。
+    /// </summary>
+    public static void DrawPointPlanCopyButton(string id, IReadOnlyList<uint> sectors)
+    {
+        if (Button(id, FontAwesomeIcon.Copy, sectors.Count == 0))
+            Data.PointPlanExport.CopyToClipboard(sectors);
+
+        if (ImGui.IsItemHovered())
+            Tooltip(Language.BuilderRouteTooltipCopyPointPlan);
     }
 
     public static void DrawComboWithArrows(string label, ref int selected, ref string[] comboArray, int id = 0)
@@ -190,17 +200,48 @@ public static class Helper
         return changed;
     }
 
+    // 已回報過「載入真的失敗」的圖示 ID。DrawScaledIcon 在每一幀的每一列都會跑，
+    // 沒有這層節流會把 log 洗爆；只在繪製執行緒被存取，所以不需要鎖。
+    private static readonly HashSet<uint> ReportedFailedIcons = [];
+
     public static void DrawScaledIcon(uint iconId, Vector2 iconSize)
     {
         iconSize *= ImGuiHelpers.GlobalScale;
-        var texture = Plugin.Texture.GetFromGameIcon(iconId).GetWrapOrDefault();
-        if (texture == null)
+
+        // GetWrapOrDefault() 回 null 有兩種完全不同的成因：材質還在非同步載入（正常，
+        // 下一幀就會有），以及載入真的失敗。只有 TryGetWrap 的 exception 參數分得出來；
+        // 把兩者都畫成「Unknown icon」等於把「還沒載完」謊報成「找不到」。
+        if (Plugin.Texture.GetFromGameIcon(iconId).TryGetWrap(out var texture, out var exception))
         {
-            ImGui.TextUnformatted($"Unknown icon {iconId}");
+            ImGui.Image(texture.Handle, iconSize);
             return;
         }
 
-        ImGui.Image(texture.Handle, iconSize);
+        // 兩種情況都佔掉與圖示相同的版面，避免載入完成前後整列跳動。
+        var topLeft = ImGui.GetCursorScreenPos();
+        ImGui.Dummy(iconSize);
+        var hovered = ImGui.IsItemHovered();
+
+        if (exception == null)
+        {
+            // 還在載入：留白就是誠實的表示，不畫錯誤文字，也不寫 log。
+            if (hovered)
+                Tooltip(Language.HelperIconLoading);
+
+            return;
+        }
+
+        // 真的取不到：列上要看得見「這裡有東西但不知道是什麼」，原因放 tooltip。
+        const string marker = "?";
+        var markerSize = ImGui.CalcTextSize(marker);
+        ImGui.GetWindowDrawList().AddText(topLeft + ((iconSize - markerSize) * 0.5f), ImGui.GetColorU32(ImGuiCol.TextDisabled), marker);
+
+        if (hovered)
+            Tooltip(string.Format(Language.HelperIconFailed, iconId));
+
+        // 要使用者回報的診斷；每個圖示 ID 只報一次。
+        if (ReportedFailedIcons.Add(iconId))
+            Plugin.Log.Information($"Failed to load game icon {iconId}: {exception.Message}");
     }
 
     public static bool Button(string id, FontAwesomeIcon icon, bool disabled = false)
@@ -254,7 +295,7 @@ public static class Helper
         TextColored(textColor, text);
 
         ImGui.Separator();
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
     }
 
     public static void ClippedCombo<T>(string label, ref int selected, T[] items, Func<T, string> toString)

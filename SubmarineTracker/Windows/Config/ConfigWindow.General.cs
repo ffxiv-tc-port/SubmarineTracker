@@ -12,13 +12,13 @@ public partial class ConfigWindow
             return;
 
         var changed = false;
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         ImGui.AlignTextToFramePadding();
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryGeneral);
         changed |= ImGui.Checkbox(Language.ConfigTabCheckboxPreventEscape, ref Plugin.Configuration.PreventEscapeClosing);
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabServerBar);
         changed |= ImGui.Checkbox(Language.ConfigTabCheckboxServerBarEnabled, ref Plugin.Configuration.ShowDtrEntry);
@@ -30,7 +30,7 @@ public partial class ConfigWindow
         changed |= ImGui.Checkbox(Language.ConfigTabCheckboxServerBarNumbers, ref Plugin.Configuration.DtrShowOverlayNumbers);
         changed |= ImGui.Checkbox(Language.ConfigTabCheckboxInventorySlotCount, ref Plugin.Configuration.DtrShowInventorySlots);
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         ImGui.AlignTextToFramePadding();
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryNaming);
@@ -39,7 +39,7 @@ public partial class ConfigWindow
         ImGui.SameLine();
         ImGui.TextUnformatted($"{Plugin.Configuration.NameOption.GetExample()}");
 
-        ImGui.SetNextItemWidth(200.0f * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(UiScale.Px(200.0f));
         using (var combo = ImRaii.Combo("##NameOptionsCombo", Plugin.Configuration.NameOption.GetName()))
         {
             if (combo.Success)
@@ -55,11 +55,20 @@ public partial class ConfigWindow
             }
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        if (Export.ThirdPartyUploadEnabled)
+            changed |= DrawUploadPermission();
+
+        if (changed)
+            Plugin.Configuration.Save();
+    }
+
+    private static bool DrawUploadPermission()
+    {
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         Helper.TextColored(ImGuiColors.DalamudViolet, Language.ConfigTabEntryUploads);
 
-        changed |= ImGui.Checkbox(Language.ConfigTabCheckboxUploadPermission, ref Plugin.Configuration.UploadPermission);
+        var changed = ImGui.Checkbox(Language.ConfigTabCheckboxUploadPermission, ref Plugin.Configuration.UploadPermission);
 
         Helper.WrappedTextWithColor(ImGuiColors.HealerGreen, Language.ConfigTabUploadInformation1);
         Helper.WrappedTextWithColor(ImGuiColors.DalamudViolet, Language.ConfigTabUploadWhat);
@@ -72,7 +81,6 @@ public partial class ConfigWindow
             Helper.WrappedTextWithColor(ImGuiColors.DalamudViolet, Language.ConfigTabUploadPoint4);
         }
 
-        if (changed)
-            Plugin.Configuration.Save();
+        return changed;
     }
 }

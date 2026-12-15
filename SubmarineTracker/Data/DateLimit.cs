@@ -97,8 +97,9 @@ public static class DateUtil
         };
     }
 
-    private static DateTime GetPreviousDay(int days) => DateTime.UtcNow.AddDays(-(1 * days));
-    private static DateTime GetPreviousWeek(int weeks) => DateTime.UtcNow.AddDays(-(7 * weeks));
-    private static DateTime GetPreviousMonth(int months) => DateTime.UtcNow.AddMonths(-(1 * months));
-    private static DateTime GetPreviousYear(int years) => DateTime.UtcNow.AddYears(-(1 * years));
+    // 戰利品日期是本地時間（Database 讀回時轉本地）；DateTime 比較不看 Kind，兩邊必須同一時區。
+    private static DateTime GetPreviousDay(int days) => DateTime.Now.AddDays(-(1 * days));
+    private static DateTime GetPreviousWeek(int weeks) => DateTime.Now.AddDays(-(7 * weeks));
+    private static DateTime GetPreviousMonth(int months) => DateTime.Now.AddMonths(-(1 * months));
+    private static DateTime GetPreviousYear(int years) => DateTime.Now.AddYears(-(1 * years));
 }

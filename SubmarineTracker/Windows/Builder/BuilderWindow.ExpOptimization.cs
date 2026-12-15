@@ -15,6 +15,8 @@ public partial class BuilderWindow
 
     private Voyage.BestRoute BestRoute = Voyage.BestRoute.Empty;
     private bool ComputingPath;
+    private bool ExpComputeFailed;
+    private bool ExpComputeFailureLogged;
     private Build.RouteBuild LastComputedBuild;
     private DateTime ComputeStart = DateTime.Now;
 
@@ -35,13 +37,13 @@ public partial class BuilderWindow
         if (!tabItem.Success)
             return;
 
-        using var child = ImRaii.Child("ExpSelector", new Vector2(0, -(170 * ImGuiHelpers.GlobalScale)));
+        using var child = ImRaii.Child("ExpSelector", new Vector2(0, -(UiScale.Px(170))));
         if (!child.Success)
             return;
 
         var fcSub = Plugin.DatabaseCache.GetFreeCompanies().GetValueOrDefault(Plugin.GetFCId, FakeFC);
 
-        using (var pathChild = ImRaii.Child("BestPath", new Vector2(0, 170 * ImGuiHelpers.GlobalScale)))
+        using (var pathChild = ImRaii.Child("BestPath", new Vector2(0, UiScale.Px(170))))
         {
             if (pathChild.Success)
             {
@@ -49,19 +51,21 @@ public partial class BuilderWindow
                              .Where(r => r.StartingPoint)
                              .Select(r => Sheets.ExplorationSheet.GetRow(r.RowId + 1))
                              .Where(r => r.RankReq <= CurrentBuild.Rank)
-                             .Where(r => IgnoreUnlocks || fcSub.UnlockedSectors[r.RowId])
+                             .Where(r => IgnoreUnlocks || fcSub.UnlockedSectors.GetValueOrDefault(r.RowId))
                              .Select(r => r.Map.Value.Name.ExtractText())
                              .ToArray();
 
                 // Always pick highest rank map if smaller than possible
-                if (maps.Length <= CurrentBuild.Map)
+                // 沒有任何地圖可選（部隊資料裡沒有已解鎖的海域）時不動 Map、不畫選單：Map 變成 -1 會讓 MapRowId 變 0。
+                if (maps.Length != 0 && maps.Length <= CurrentBuild.Map)
                 {
                     CurrentBuild.Map = maps.Length - 1;
                     Reset(CurrentBuild.Map);
                 }
 
                 var selectedMap = CurrentBuild.Map;
-                Helper.DrawComboWithArrows("##mapSelection", ref selectedMap, ref maps);
+                if (maps.Length != 0)
+                    Helper.DrawComboWithArrows("##mapSelection", ref selectedMap, ref maps);
 
                 var mapChanged = selectedMap != CurrentBuild.Map;
                 if (mapChanged)
@@ -89,19 +93,41 @@ public partial class BuilderWindow
                     BestRoute = Voyage.BestRoute.Empty;
                     ComputeStart = DateTime.Now;
                     ComputingPath = true;
+                    ExpComputeFailed = false;
+
+                    LastComputedBuild = new Build.RouteBuild(CurrentBuild);
+                    Calculate = false;
+
+                    // 工作只拿主執行緒抄好的值：繪製路徑同時可能在增刪 MustInclude。
+                    var build = CurrentBuild;
+                    var mustInclude = MustInclude.Select(s => s.RowId).ToArray();
+                    var unlocked = fcSub.UnlockedSectors.Where(pair => pair.Value).Select(pair => pair.Key).ToArray();
+                    var ignoreUnlocks = IgnoreUnlocks;
+                    var avgBonus = AvgBonus;
                     Task.Run(() =>
                     {
-                        LastComputedBuild = new Build.RouteBuild(CurrentBuild);
-                        Calculate = false;
+                        try
+                        {
+                            var path = Voyage.FindBestRoute(build, unlocked, mustInclude, [], ignoreUnlocks, avgBonus);
+                            if (path.Path.Length == 0)
+                                CurrentBuild.NotOptimized();
 
-                        var mustInclude = MustInclude.Select(s => s.RowId).ToArray();
-                        var unlocked = fcSub.UnlockedSectors.Where(pair => pair.Value).Select(pair => pair.Key).ToArray();
-                        var path = Voyage.FindBestRoute(CurrentBuild, unlocked, mustInclude, [], IgnoreUnlocks, AvgBonus);
-                        if (path.Path.Length == 0)
-                            CurrentBuild.NotOptimized();
-
-                        ComputingPath = false;
-                        BestRoute = path;
+                            BestRoute = path;
+                        }
+                        catch (Exception ex)
+                        {
+                            // FindBestRoute 走 PLINQ，例外會包成 AggregateException，所以接 Exception。
+                            ExpComputeFailed = true;
+                            if (!ExpComputeFailureLogged)
+                            {
+                                ExpComputeFailureLogged = true;
+                                Plugin.Log.Error(ex, "Builder: best EXP route calculation failed");
+                            }
+                        }
+                        finally
+                        {
+                            ComputingPath = false;
+                        }
                     });
                 }
 
@@ -112,17 +138,19 @@ public partial class BuilderWindow
                     {
                         if (ComputingPath)
                             ImGui.TextUnformatted($"{Language.TermsLoading} {new string('.', (int)((DateTime.Now - ComputeStart).TotalMilliseconds / 500) % 5)}");
+                        else if (ExpComputeFailed)
+                            Helper.WrappedError(Language.BuilderLevelingErrorCalculationFailed);
 
                         if (BestRoute.Path.Length != 0)
                         {
                             var startPoint = Voyage.FindVoyageStart(BestRoute.Path[0]);
                             foreach (var location in Voyage.ToExplorationArray(BestRoute.Path))
                                 if (location.RowId > startPoint)
-                                    ImGui.TextUnformatted($"{NumToLetter(location.RowId - startPoint)}. {UpperCaseStr(location.Destination)}");
+                                    ImGui.TextUnformatted($"{NumToLetter(location.RowId - startPoint)}. {location.DisplayName()}");
 
                             CurrentBuild.UpdateOptimized(BestRoute);
                         }
-                        else
+                        else if (!ExpComputeFailed || ComputingPath)
                         {
                             ImGui.TextUnformatted(Plugin.Configuration.CalculateOnInteraction && !Calculate ? Language.BestEXPCalculationManualCalculation : Language.BestEXPCalculationNothingFound);
                         }
@@ -136,6 +164,14 @@ public partial class BuilderWindow
                         Calculate = true;
                         BestRoute = Voyage.BestRoute.Empty;
                     }
+                }
+
+                if (BestRoute.Path.Length != 0)
+                {
+                    if (Plugin.Configuration.CalculateOnInteraction)
+                        ImGui.SameLine();
+
+                    Helper.DrawPointPlanCopyButton("##BestExpPointPlan", BestRoute.Path);
                 }
             }
         }
@@ -213,7 +249,7 @@ public partial class BuilderWindow
                 var listHeight = ImGui.GetTextLineHeight() * 6.5f; // 5 items max, we give padding space for 6.5
                 using (ImRaii.Disabled(MustInclude.Count >= 5))
                 using (ImRaii.PushFont(UiBuilder.IconFont))
-                    ImGui.Button(FontAwesomeIcon.Plus.ToIconString(), new Vector2(30.0f * ImGuiHelpers.GlobalScale, listHeight));
+                    ImGui.Button(FontAwesomeIcon.Plus.ToIconString(), new Vector2(UiScale.Px(30.0f), listHeight));
 
                 // Reset to refresh the internal state
                 if (LastSeenMap != CurrentBuild.Map || LastSeenRank != CurrentBuild.Rank)
@@ -232,8 +268,8 @@ public partial class BuilderWindow
                     ExcelSheetSelector<SubmarineExploration>.FilteredSearchSheet = null!;
                     ExplorationPopupOptions = new()
                     {
-                        FormatRow = e => $"{NumToLetter(e.RowId, true)}. {UpperCaseStr(e.Destination)} ({Language.TermsRank} {e.RankReq})",
-                        FilteredSheet = Sheets.ExplorationSheet.Where(r => !error && !r.StartingPoint && r.Map.RowId == CurrentBuild.MapRowId && (IgnoreUnlocks || fcSub.UnlockedSectors[r.RowId]) && r.RankReq <= CurrentBuild.Rank)
+                        FormatRow = e => $"{NumToLetter(e.RowId, true)}. {e.DisplayName()} ({Language.TermsRank} {e.RankReq})",
+                        FilteredSheet = Sheets.ExplorationSheet.Where(r => !error && !r.StartingPoint && r.Map.RowId == CurrentBuild.MapRowId && (IgnoreUnlocks || fcSub.UnlockedSectors.GetValueOrDefault(r.RowId)) && r.RankReq <= CurrentBuild.Rank)
                     };
                 }
 
@@ -252,7 +288,7 @@ public partial class BuilderWindow
                     {
                         foreach (var p in MustInclude.ToArray())
                         {
-                            if (ImGui.Selectable($"{NumToLetter(p.RowId - startPoint)}. {UpperCaseStr(p.Destination)}"))
+                            if (ImGui.Selectable($"{NumToLetter(p.RowId - startPoint)}. {p.DisplayName()}"))
                             {
                                 MustInclude.Remove(p);
                                 OptionsChanged = true;

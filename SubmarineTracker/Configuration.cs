@@ -41,6 +41,12 @@ public class Configuration : IPluginConfiguration
     public bool ShowUnlockOverlay = true;
     public bool MainRouteAutoInclude = true;
 
+    // 索引＝SubmarinePart 列號 - 1；只有勾了「只用可用部件」的求解器才看它。
+    public bool[] AvailableShipParts = Enumerable.Repeat(true, PartPool.Count).ToArray();
+    public bool RestrictShipSolverParts = false;
+    public bool RestrictLevelingSolverParts = false;
+    public LevelingObjective LevelingObjective = LevelingObjective.Default;
+
     public bool CalculateOnInteraction = false;
     public DurationLimit DurationLimit = DurationLimit.None;
     public int CustomHour = 42;
@@ -53,6 +59,7 @@ public class Configuration : IPluginConfiguration
     public bool ShowRepairToast = true;
     public bool ShowStorageMessage = true;
     public bool ShowStorageAtStartup = false;
+    public bool TrayNotification = false;
 
     public bool WebhookOfflineMode = false;
     public bool WebhookDispatch = true;
@@ -74,6 +81,7 @@ public class Configuration : IPluginConfiguration
     public bool OverlayShowRank = false;
     public bool OverlayShowBuild = false;
     public bool OverlayHoldClosed = false;
+    public bool OverlayAutoExpandCollapseFCs = false;
     public bool OverlayTitleTime = false;
     public bool OverlayNoHidden = true;
     public Vector4 OverlayAllDone = Helper.CustomFullyDone;
@@ -90,7 +98,10 @@ public class Configuration : IPluginConfiguration
 
     public bool UploadNotification = true;
     public DateTime UploadNotificationReceived = DateTime.MaxValue;
-    public bool UploadPermission = true;
+    public bool UploadPermission = false;
+    // Upload*／WebhookOfflineMode 在 Export.ThirdPartyUploadEnabled 關著時不讀（只在載入時判要不要印停用說明），
+    // 留著保存使用者原本的選擇；這個旗標記錄停用說明已印過。
+    public bool UploadDisabledNoticeShown = false;
 
     public Dictionary<ulong, string> IgnoredCharacters = new();
 
@@ -104,6 +115,35 @@ public class Configuration : IPluginConfiguration
         TypeNameAssemblyFormatHandling = TypeNameAssemblyFormatHandling.Simple,
         TypeNameHandling = TypeNameHandling.Objects,
     };
+
+    /// <summary>
+    /// 載入後只呼叫一次，其他地方不再檢查：集合與字串不是 null、收藏一定有 Default、
+    /// 已存配置一定有航點清單、可用部件長度正確且每個部位至少一格。
+    /// </summary>
+    internal Configuration SanitizeAfterLoad()
+    {
+        NotifyFCSpecific ??= new();
+        IgnoredCharacters ??= new();
+        SavedBuilds ??= new();
+        CustomLootProfiles ??= new();
+        ManagedFCs ??= [];
+        WebhookUrl ??= string.Empty;
+        ExportOutputPath ??= string.Empty;
+
+        CustomLootProfiles.TryAdd("Default", new Dictionary<uint, int>());
+        foreach (var (name, items) in CustomLootProfiles.ToArray())
+            CustomLootProfiles[name] = items ?? new Dictionary<uint, int>();
+
+        foreach (var (id, name) in IgnoredCharacters.ToArray())
+            IgnoredCharacters[id] = name ?? string.Empty;
+
+        foreach (var (name, build) in SavedBuilds.ToArray())
+            if (build.Sectors == null)
+                SavedBuilds[name] = build with { Sectors = [] };
+
+        PartPool.Sanitize(this);
+        return this;
+    }
 
     public void Save()
     {

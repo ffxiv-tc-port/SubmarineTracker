@@ -54,7 +54,7 @@ public static class BoxList
                 }
                 else
                 {
-                    ImGuiHelpers.ScaledDummy(0, 20);
+                    ImGui.Dummy(UiScale.Px(0, 20));
                     lastWrapped = i;
                 }
             }

@@ -58,7 +58,7 @@ public partial class LootWindow
             return;
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         using var table = ImRaii.Table("RouteTable", 3);
         ImGui.TableSetupColumn(Language.TermsDate, ImGuiTableColumnFlags.WidthFixed);

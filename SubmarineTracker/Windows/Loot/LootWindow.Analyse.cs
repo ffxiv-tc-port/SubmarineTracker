@@ -1,5 +1,6 @@
 ﻿using Dalamud.Interface;
 using Dalamud.Interface.Components;
+using Dalamud.Utility;
 using Lumina.Excel.Sheets;
 using SubmarineTracker.Resources;
 using static SubmarineTracker.Utils;
@@ -18,7 +19,7 @@ public partial class LootWindow
         SelectedSector = Sheets.ExplorationSheet.GetRow(1);
         Options = new ExcelSheetSelector<SubmarineExploration>.ExcelSheetPopupOptions
         {
-            FormatRow = e => $"{MapToThreeLetter(e.RowId, true)} - {NumToLetter(e.RowId, true)}. {UpperCaseStr(e.Destination)} (Rank {e.RankReq})",
+            FormatRow = e => $"{MapToThreeLetter(e.RowId, true)} - {NumToLetter(e.RowId, true)}. {e.DisplayName()} (Rank {e.RankReq})",
             FilteredSheet = Sheets.ExplorationSheet.Where(r => r.RankReq > 0)
         };
     }
@@ -29,7 +30,7 @@ public partial class LootWindow
         if (!tabItem.Success)
             return;
 
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
 
         var wip = Language.TermsWiP;
         var width = ImGui.GetWindowWidth();
@@ -37,9 +38,9 @@ public partial class LootWindow
 
         ImGui.SetCursorPosX((width - textWidth) * 0.5f);
         Helper.TextColored(ImGuiColors.DalamudOrange, wip);
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         ImGui.Separator();
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         if (LootCache.Count == 0)
         {
@@ -59,7 +60,7 @@ public partial class LootWindow
             return;
         }
 
-        Helper.TextColored(ImGuiColors.ParsedOrange, $"{Language.LootTabTextSearched} {MapToThreeLetter(SelectedSector.RowId, true)}{NumToLetter(SelectedSector.RowId, true)}. {UpperCaseStr(SelectedSector.Destination)}");
+        Helper.TextColored(ImGuiColors.ParsedOrange, $"{Language.LootTabTextSearched} {MapToThreeLetter(SelectedSector.RowId, true)}{NumToLetter(SelectedSector.RowId, true)}. {SelectedSector.DisplayName()}");
         if (!LootCache.TryGetValue(SelectedSector.RowId, out var history))
         {
             Helper.TextColored(ImGuiColors.ParsedOrange, Language.LootTabWarningNothingFound);
@@ -92,9 +93,9 @@ public partial class LootWindow
 
         var sectorHits = history.Count;
         var doubleDips = history.Sum(ll => ll.ValidAdditional ? 1 : 0);
-        Helper.TextColored(ImGuiColors.HealerGreen, $"Hit {sectorHits:N0} time{(sectorHits > 1 ? "s" : "")}");
-        Helper.TextColored(ImGuiColors.HealerGreen, $"DD {doubleDips:N0} time{(doubleDips > 1 ? "s" : "")} ({(double) doubleDips / sectorHits * 100.0:F2}%)");
-        using (var table = ImRaii.Table("##AnalyseStats", 4, 0, new Vector2(300 * ImGuiHelpers.GlobalScale, 0)))
+        Helper.TextColored(ImGuiColors.HealerGreen, Language.LootTabAnalyseHits.Format($"{sectorHits:N0}"));
+        Helper.TextColored(ImGuiColors.HealerGreen, Language.LootTabAnalyseDD.Format($"{doubleDips:N0}", $"{(double) doubleDips / sectorHits * 100.0:F2}"));
+        using (var table = ImRaii.Table("##AnalyseStats", 4, 0, new Vector2(UiScale.Px(300), 0)))
         {
             if (table.Success)
             {
@@ -124,7 +125,7 @@ public partial class LootWindow
             }
         }
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         var percentageDict = new Dictionary<uint, uint>();
         foreach (var result in history)

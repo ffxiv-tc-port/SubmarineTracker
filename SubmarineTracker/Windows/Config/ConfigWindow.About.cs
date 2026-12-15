@@ -25,7 +25,7 @@ public partial class ConfigWindow
         if (!tabItem.Success)
             return false;
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         ImGui.TextUnformatted(Language.ConfigTabEntryAuthor);
         ImGui.SameLine();
@@ -46,7 +46,7 @@ public partial class ConfigWindow
         ImGuiComponents.HelpMarker(Language.ConfigAboutTranslationTooltip);
 
         #if DEBUG
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
 
         ImGui.TextUnformatted("Debug:");
         using var indent = ImRaii.PushIndent(10.0f);
@@ -80,7 +80,7 @@ public partial class ConfigWindow
 
         Helper.TextColored(ImGuiColors.DalamudViolet, "Input Folder:");
         ImGui.InputText("##InputPath", ref InputPath, 255);
-        ImGui.SameLine(0, 3.0f * ImGuiHelpers.GlobalScale);
+        ImGui.SameLine(0, UiScale.Px(3.0f));
         if (ImGuiComponents.IconButton("##folderPicker", FontAwesomeIcon.FolderClosed))
             ImGui.OpenPopup("InputPathDialog");
 

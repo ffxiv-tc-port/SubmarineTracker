@@ -19,14 +19,16 @@ public class RouteOverlay : Window, IDisposable
 
     private Voyage.BestRoute BestRoute = Voyage.BestRoute.Empty;
     private bool ComputingPath;
+    private bool ComputeFailed;
+    private bool ComputeFailureLogged;
     private DateTime ComputeStart = DateTime.Now;
 
     public bool Calculate;
     public readonly HashSet<SubmarineExploration> MustInclude = [];
 
-    private ImRaii.ColorDisposable PushedColor = null!;
+    private ImRaii.Color PushedColor = null!;
 
-    public RouteOverlay(Plugin plugin) : base("Route Overlay##SubmarineTracker")
+    public RouteOverlay(Plugin plugin) : base($"{Language.WindowTitleRouteOverlay}##SubmarineTracker")
     {
         Size = new Vector2(300, 330);
 
@@ -64,8 +66,16 @@ public class RouteOverlay : Window, IDisposable
                 return;
             }
 
+            Size = UiScale.WindowPx(300, Plugin.Configuration.DurationLimit != DurationLimit.Custom ? 330 : 350);
             Position = new Vector2(addonPtr.X - (Size!.Value.X * ImGuiHelpers.GlobalScale), addonPtr.Y + 5);
             PositionCondition = ImGuiCond.Always;
+
+            // 取不到部隊（GetFCId 回 0）或資料庫還沒有這個部隊：不開。Map 歸 -1，資料出現後照「換了地圖」重算。
+            if (!Plugin.DatabaseCache.GetFreeCompanies().ContainsKey(Plugin.GetFCId))
+            {
+                Map = -1;
+                return;
+            }
 
             if (agent->MapId != Map)
             {
@@ -78,7 +88,6 @@ public class RouteOverlay : Window, IDisposable
                 Plugin.BuilderWindow.CurrentBuild.ChangeMap(agent->MapId - 1);
             }
 
-            Size = Plugin.Configuration.DurationLimit != DurationLimit.Custom ? new Vector2(300, 330) : new Vector2(300, 350);
             IsOpen = true;
         }
         catch
@@ -90,6 +99,8 @@ public class RouteOverlay : Window, IDisposable
 
     public override void PreDraw()
     {
+        base.PreDraw();
+
         PushedColor = ImRaii.PushColor(ImGuiCol.WindowBg, Helper.TransparentBackground);
     }
 
@@ -104,7 +115,10 @@ public class RouteOverlay : Window, IDisposable
             return;
         }
 
-        var fcSub = Plugin.DatabaseCache.GetFreeCompanies()[Plugin.GetFCId];
+        // 繪製路徑上不用索引子：缺鍵會擲例外，這個視窗就只剩錯誤訊息。
+        if (!Plugin.DatabaseCache.GetFreeCompanies().TryGetValue(Plugin.GetFCId, out var fcSub))
+            return;
+
         if (Calculate && !ComputingPath)
         {
             Calculate = false;
@@ -112,17 +126,36 @@ public class RouteOverlay : Window, IDisposable
 
             ComputeStart = DateTime.Now;
             ComputingPath = true;
+            ComputeFailed = false;
 
+            // 工作只拿主執行緒抄好的陣列：NextOverlay 同一幀可能在改 MustInclude。
+            var mustInclude = MustInclude.Select(s => s.RowId).ToArray();
+            var unlocked = fcSub.UnlockedSectors.Where(pair => pair.Value).Select(pair => pair.Key).ToArray();
+            var build = Plugin.BuilderWindow.CurrentBuild;
             Task.Run(() =>
             {
-                var mustInclude = MustInclude.Select(s => s.RowId).ToArray();
-                var unlocked = fcSub.UnlockedSectors.Where(pair => pair.Value).Select(pair => pair.Key).ToArray();
-                var path = Voyage.FindBestRoute(Plugin.BuilderWindow.CurrentBuild, unlocked, mustInclude, [], false, false);
-                if (path.Path.Length == 0)
-                    Plugin.BuilderWindow.CurrentBuild.NotOptimized();
+                try
+                {
+                    var path = Voyage.FindBestRoute(build, unlocked, mustInclude, [], false, false);
+                    if (path.Path.Length == 0)
+                        Plugin.BuilderWindow.CurrentBuild.NotOptimized();
 
-                BestRoute = path;
-                ComputingPath = false;
+                    BestRoute = path;
+                }
+                catch (Exception ex)
+                {
+                    // FindBestRoute 走 PLINQ，例外會包成 AggregateException，所以接 Exception。
+                    ComputeFailed = true;
+                    if (!ComputeFailureLogged)
+                    {
+                        ComputeFailureLogged = true;
+                        Plugin.Log.Error(ex, "RouteOverlay: best route calculation failed");
+                    }
+                }
+                finally
+                {
+                    ComputingPath = false;
+                }
             });
         }
 
@@ -137,6 +170,10 @@ public class RouteOverlay : Window, IDisposable
                 {
                     ImGui.TextUnformatted($"{Language.TermsLoading} {new string('.', (int)((DateTime.Now - ComputeStart).TotalMilliseconds / 500) % 5)}");
                 }
+                else if (ComputeFailed)
+                {
+                    Helper.WrappedError(Language.BuilderLevelingErrorCalculationFailed);
+                }
                 else if (BestRoute.Path.Length == 0)
                 {
                     ImGui.TextUnformatted(Language.BestEXPCalculationNothingFound);
@@ -145,7 +182,7 @@ public class RouteOverlay : Window, IDisposable
                 if (BestRoute.Path.Length != 0)
                 {
                     foreach (var location in BestRoute.PathPretty)
-                        ImGui.TextUnformatted($"{NumToLetter(location.RowId - startPoint)}. {UpperCaseStr(location.Destination)}");
+                        ImGui.TextUnformatted($"{NumToLetter(location.RowId - startPoint)}. {location.DisplayName()}");
 
                     Plugin.BuilderWindow.CurrentBuild.UpdateOptimized(BestRoute);
                 }
@@ -206,7 +243,7 @@ public class RouteOverlay : Window, IDisposable
         using (ImRaii.Disabled(MustInclude.Count >= 5))
         using (ImRaii.PushFont(UiBuilder.IconFont))
         {
-            ImGui.Button(FontAwesomeIcon.Plus.ToIconString(), new Vector2(30.0f * ImGuiHelpers.GlobalScale, listHeight));
+            ImGui.Button(FontAwesomeIcon.Plus.ToIconString(), new Vector2(UiScale.Px(30.0f), listHeight));
         }
 
         if (Plugin.BuilderWindow.ExplorationPopupOptions == null)
@@ -214,8 +251,8 @@ public class RouteOverlay : Window, IDisposable
             ExcelSheetSelector<SubmarineExploration>.FilteredSearchSheet = null!;
             Plugin.BuilderWindow.ExplorationPopupOptions = new()
             {
-                FormatRow = e => $"{NumToLetter(e.RowId - startPoint)}. {UpperCaseStr(e.Destination)} ({Language.TermsRank} {e.RankReq})",
-                FilteredSheet = Sheets.ExplorationSheet.Where(r => r.Map.RowId == Plugin.BuilderWindow.CurrentBuild.MapRowId && fcSub.UnlockedSectors[r.RowId] && r.RankReq <= Plugin.BuilderWindow.CurrentBuild.Rank)
+                FormatRow = e => $"{NumToLetter(e.RowId - startPoint)}. {e.DisplayName()} ({Language.TermsRank} {e.RankReq})",
+                FilteredSheet = Sheets.ExplorationSheet.Where(r => r.Map.RowId == Plugin.BuilderWindow.CurrentBuild.MapRowId && fcSub.UnlockedSectors.GetValueOrDefault(r.RowId) && r.RankReq <= Plugin.BuilderWindow.CurrentBuild.Rank)
             };
         }
 
@@ -229,7 +266,7 @@ public class RouteOverlay : Window, IDisposable
             if (listBox.Success)
             {
                 foreach (var p in MustInclude.ToArray())
-                    if (ImGui.Selectable($"{NumToLetter(p.RowId - startPoint)}. {UpperCaseStr(p.Destination)}"))
+                    if (ImGui.Selectable($"{NumToLetter(p.RowId - startPoint)}. {p.DisplayName()}"))
                         changed |= MustInclude.Remove(p);
             }
         }
@@ -247,5 +284,7 @@ public class RouteOverlay : Window, IDisposable
     public override void PostDraw()
     {
         PushedColor.Dispose();
+
+        base.PostDraw();
     }
 }

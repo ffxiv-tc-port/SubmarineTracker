@@ -17,7 +17,7 @@ public partial class BuilderWindow
         if (!tabItem.Success)
             return false;
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
 
         var width = ImGui.GetContentRegionAvail().X / 3;
         ImGui.AlignTextToFramePadding();
@@ -36,7 +36,7 @@ public partial class BuilderWindow
         if (ExcelSheetSelector<Item>.ExcelSheetPopup("BuilderSearchAddPopup", out var row, SearchPopupOptions))
             CurrentSearchSelection = row;
 
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
 
         if (CurrentSearchSelection == 0)
         {
@@ -50,19 +50,20 @@ public partial class BuilderWindow
         using var table = ImRaii.Table("##searchColumn", 5, ImGuiTableFlags.BordersInner | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingStretchProp);
         if (table.Success)
         {
-            ImGui.TableSetupColumn("Sector");
-            ImGui.TableSetupColumn("Tier");
-            ImGui.TableSetupColumn("Poor");
-            ImGui.TableSetupColumn("Normal");
-            ImGui.TableSetupColumn("Optimal");
+            ImGui.TableSetupColumn(Language.TermsSector);
+            ImGui.TableSetupColumn(Language.TermsTier);
+            ImGui.TableSetupColumn(Language.RetTermPoor);
+            ImGui.TableSetupColumn(Language.RetTermNormal);
+            ImGui.TableSetupColumn(Language.RetTermOptimal);
 
             ImGui.TableHeadersRow();
             foreach (var itemDetail in Importer.ItemDetailed.Items[item.RowId])
             {
+                // 遊戲資料沒有的航點已在 Importer 載入時拿掉。
                 var subRow = Sheets.ExplorationSheet.GetRow(itemDetail.Sector);
 
                 ImGui.TableNextColumn();
-                ImGui.TextUnformatted($"{UpperCaseStr(subRow.Destination)} ({NumToLetter(subRow.RowId, true)} - {MapToThreeLetter(subRow.RowId, true)})");
+                ImGui.TextUnformatted($"{subRow.DisplayName()} ({NumToLetter(subRow.RowId, true)} - {MapToThreeLetter(subRow.RowId, true)})");
 
                 ImGui.TableNextColumn();
                 Helper.CenterText($"{itemDetail.Tier}");
